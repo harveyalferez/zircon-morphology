@@ -1,0 +1,83 @@
+# Paper analyses
+
+Scripts that reproduce every table and figure of the paper *A tool to discover
+morphological patterns in detrital zircons using self-supervised computer vision* and
+of its Supplementary Material, from the outputs of the tool in the repository root.
+
+The scripts are read-only with respect to the tool: they import its modules
+(`paths`, `cluster_zircons`) without modifying them, read its inputs and outputs
+through its `paths.py`, and write only to their own output folder.
+
+## Requirements
+
+1. The tool installed (`bash install.sh` in the repository root), including the
+   DINOv3 ViT-S/16 weights, which Meta distributes under the DINOv3 License after an
+   access request.
+2. The dataset (SEM images, optical mosaics with `.Align` files, `.scancsv` spot lists)
+   in the folders named in `paths.py`.
+3. The tool's pipeline run once, so that the aligned SEM images, the crops and the
+   DINOv3 embedding cache exist:
+   ```bash
+   bash run_all.sh 1        # from the repository root
+   ```
+   The analyses check that the cached embeddings match the tool's grain list.
+4. Additional Python packages in the tool's environment: `transformers` (DINOv2 and
+   CLIP weights are downloaded from Hugging Face on first use; ResNet-50 weights from
+   torchvision) and `psutil` (benchmark only).
+
+## Running
+
+From this folder, with the tool's Python environment (`paths.PYTHON_ENV`):
+
+```bash
+bash run_analyses.sh            # everything, in the order below
+```
+
+or step by step:
+
+| Step | Script | Writes (under `output/`) |
+|------|--------|--------------------------|
+| 1 | `cluster_statistics.py` | `cache/stats_results.json`: all grains retained by the tool (reference zircons, filters, null models, stability) |
+| 2 | `cluster_statistics.py --primary` | `cache/primary_results.json`: the same for the analysis set |
+| 3 | `embed_variants.py` (GPU) | `cache/emb_*.npz`: resolution variants (6.06 and 2.5 um/px), DINOv2, CLIP, ResNet-50 |
+| 4 | `compare_variants.py` | `cache/variants_results.json` |
+| 5 | `texture_controls.py` | `cache/texture_controls.json`, `cache/texture_measures.npz` |
+| 6 | `registration_error.py` | `cache/registration_results.json` |
+| 7 | `make_fig_overview.py`, `make_fig_align.py`, `make_fig_clusters.py`, `make_fig_morphometrics.py` | `figures/` (Figs. 1-5), `cache/primary_texture.json` |
+| 8 | `make_tables.py` | `tables/*.tex` (all tables) |
+| 9 | `perf_benchmark.py` (optional) | `perf_results.json`, `figures/fig_perf_*.pdf`; runs the full pipeline in a throwaway workspace (`output/perf_bench/`, deletable) |
+
+Steps 1-5 take from minutes to hours each. Every step reuses the files written by
+the previous ones; the first script also caches the grain list (`cache/grains.npz`).
+
+## Where each result comes from
+
+| Paper item | Script(s) |
+|------------|-----------|
+| Table 1 (mounts and imaging) | `make_tables.py` |
+| Table 2 (clustering, null models, stability) | `cluster_statistics.py --primary` |
+| Table 3 (morphometrics of the clusters) | `compare_variants.py` |
+| Tables 4, S4 (sensitivity) | `embed_variants.py`, `compare_variants.py` |
+| Tables 5, S5 (representations) | `embed_variants.py`, `compare_variants.py` |
+| Table S1 (per-mount data) | `cluster_statistics.py` (both modes) |
+| Table S2 (geological context) | template written by `make_tables.py` |
+| Table S3 (cluster-structure statistics) | `cluster_statistics.py` (both modes) |
+| Table S6 (texture controls) | `texture_controls.py`, `make_fig_morphometrics.py` |
+| Table S7, Section 4.1 (registration error) | `registration_error.py` |
+| Table S8, Figs. S3-S4 (performance) | `perf_benchmark.py` |
+| Fig. 1 (overview) | `make_fig_overview.py` |
+| Fig. 2 (registration check) | `make_fig_align.py` |
+| Fig. 3 (clusters) | `make_fig_clusters.py` (helpers in `figure_helpers.py`) |
+| Figs. 4-5 (morphometrics, texture) | `make_fig_morphometrics.py` |
+
+`common.py` holds the shared code (grain list, metadata, descriptors, clustering
+statistics); `texture_features.py` defines the six interior-texture features.
+
+## Output folder
+
+Outputs go to `output/` (`cache/`, `figures/`, `tables/`). To write them elsewhere,
+for example straight into a LaTeX manuscript folder, set:
+
+```bash
+export PAPER_ANALYSIS_OUT=/path/to/folder
+```

@@ -1,0 +1,557 @@
+#!/usr/bin/env python
+"""Write the LaTeX tables of the manuscript and supplement from the analysis
+results (output/cache/*.json, grains.npz).  Output: tables/*.tex.  Read-only.
+"""
+from __future__ import annotations
+
+import json
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+from common import CACHE, REGIONS, TABLES, build_grain_table, parse_scancsv, SCANCSV, is_standard
+
+OUT = TABLES
+Z1401 = "#7 Z1401 BSE0000_stitch"
+REG_ABBR = {"Africa": "AF", "Middle East": "ME", "North America": "NA", "South America": "SA"}
+
+
+def short(m):
+    return m.replace(" BSE0000_stitch", "").replace(" BSE_stitch", "")
+
+
+def tex_esc(s):
+    return s.replace("#", r"\#").replace("_", r"\_")
+
+
+def mount_table(r, mi):
+    """Main-text Table 1: data and imaging conditions per mount."""
+    ex = Counter((e[0], e[2]) for e in r["excluded"])
+    rows = []
+    order = sorted(mi, key=lambda m: (REGIONS.index(mi[m]["region"]), m))
+    for m in order:
+        v = mi[m]
+        sp = parse_scancsv(SCANCSV / f"{m}.scancsv")
+        n_std = sum(is_standard(s["name"]) for s in sp)
+        kept_unk = int(((r["mount"] == m) & ~r["standard"].astype(bool)).sum())
+        rows.append(
+            f"{tex_esc(short(m))} & {REG_ABBR[v['region']]} & {len(sp) - n_std} / {n_std} & "
+            f"{v['spot_um'][0]:g} & {v['mosaic_um_per_px']:.2f} & "
+            f"{v['sem_px'][0]}$\\times${v['sem_px'][1]} & {v['sem_fov_um'][0] / 1000:.1f}$\\times$"
+            f"{v['sem_fov_um'][1] / 1000:.1f} & {v['sem_um_per_px']:.2f} & "
+            f"{v['aligned_um_per_px']:.2f} & {kept_unk} \\\\")
+    body = "\n".join(rows)
+    tot_unk = int((~r["standard"].astype(bool)).sum())
+    return (r"""\begin{table}[tbp]
+  \centering
+  \caption{Data and imaging conditions per mount. Spots: selected Chromium spots on
+  unknown (detrital) grains / reference zircons (FC-1, Sri Lanka, R33). Spot: laser spot
+  diameter recorded in the spot list. Mosaic: pixel size of the Chromium optical mosaic.
+  SEM image: size of the stitched BSE image and its field of view (FOV). SEM px: native
+  BSE pixel size, from the mosaic pixel size and the fitted similarity scale. Crop grid:
+  pixel size of the warped SEM image from which crops are cut (the mosaic grid, capped at
+  12{,}288\,px per side). Grains: unknown grains retained after the quality filters.
+  Region: AF Africa, ME Middle East, NA North America, SA South America.}
+  \label{tab:mounts}
+  \scriptsize
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{llrrrrrrrr}
+    \toprule
+    Mount & Reg. & Spots & Spot & Mosaic & SEM image & FOV & SEM px & Crop grid & Grains \\
+     & & unk./std. & ($\mu$m) & ($\mu$m/px) & (px) & (mm) & ($\mu$m/px) & ($\mu$m/px) & \\
+    \midrule
+""" + body + r"""
+    \midrule
+    \multicolumn{9}{l}{Total (18 mounts)} & """ + str(tot_unk) + r""" \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+
+
+def f2(x, nd=2):
+    return "---" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x:.{nd}f}"
+
+
+def sgn(x):
+    return "---" if x is None else (f"$-{abs(x):.2f}$" if x < 0 else f"$+{x:.2f}$")
+
+
+REGS = REGIONS + ["All regions"]
+
+
+def oriented_sizes(r, g):
+    """(n larger-grain cluster, n smaller-grain cluster) for the analysis set."""
+    from common import kmeans2, orient_large
+    mask = (~r["standard"].astype(bool)) & (r["mount"] != Z1401)
+    if g != "All regions":
+        mask &= r["region"] == g
+    idx = np.where(mask)[0]
+    y = orient_large(kmeans2(r["Xn"][idx]), r["feats"][idx, 0])
+    return int((y == 1).sum()), int((y == 0).sum())
+
+
+def tab_clusters(P, r):
+    """Main Table 2: clustering and cluster-structure statistics (analysis set)."""
+    T, S = P["tables"], P["cluster_stats"]
+    rows = []
+    for g in REGS:
+        t, s = T[g], S[g]
+        # orientation from a recomputation; counts from the saved results (a grain on the
+        # boundary can flip between runs because of floating-point non-determinism)
+        ol, _ = oriented_sizes(r, g)
+        a0, a1 = t["sizes"]
+        nl, ns = (a0, a1) if abs(ol - a0) <= abs(ol - a1) else (a1, a0)
+        rows.append(f"{g} & {t['n_mounts']} & {t['n']} & {t['k']} & {nl} / {ns} & "
+                    f"{s['sil_obs']:.2f} & {s['sil_null_gauss_mean']:.2f} ({s['sil_null_gauss_max']:.2f}) & "
+                    f"{s['gmm_best_k']} & {s['ari_seed_median']:.2f} & {s['ari_boot_median']:.2f} "
+                    f"({s['ari_boot_p05']:.2f}) \\\\" + (" \\midrule" if g == "South America" else ""))
+    return (r"""\begin{table}[tbp]
+  \centering
+  \caption{Clustering of the analysis set (unknown grains from the 17 mounts with 15\,$\mu$m
+  spots). $k$: number of clusters selected by the mean cosine silhouette ($k=2,\dots,10$).
+  Sizes: grains in the larger-grain / smaller-grain cluster. Sil.: observed cosine
+  silhouette of the $k=2$ partition. Null sil.: mean (maximum) silhouette of the same
+  procedure applied to 20 Gaussian samples with the embedding's mean and covariance
+  (no cluster structure). GMM $k$: number of components (1--6) minimizing the BIC of a
+  full-covariance Gaussian mixture on the 10 leading principal components. Stability:
+  median adjusted Rand index (ARI) between the reported partition and 50 single-start
+  $k$-means runs with different seeds, and median (5th percentile) ARI over 50 bootstrap
+  resamples.}
+  \label{tab:clusters}
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{lrrrrrrrrr}
+    \toprule
+    Region & Mounts & Grains & $k$ & Sizes & Sil. & Null sil. & GMM $k$ & \multicolumn{2}{c}{Stability (ARI)} \\
+    \cmidrule(lr){9-10}
+     & & & & & & & & seeds & bootstrap \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+
+
+def tab_validation(V):
+    rows = []
+    for g in REGS:
+        v = V[g]
+        rows.append(f"{g} & {v['esd_ratio']:.2f} & {v['size_auc']:.2f} & {sgn(v['circ_delta'])} & "
+                    f"{v['bright_auc']:.2f} & {v['desc_auc']:.2f} & {f2(v.get('desc_auc_lomo'))} & "
+                    f"{v['shape_only_auc']:.2f} & {f2(v.get('cramers_v_mount'))} \\\\"
+                    + (" \\midrule" if g == "South America" else ""))
+    return (r"""\begin{table}[tbp]
+  \centering
+  \caption{Classical morphometrics of the two clusters (analysis set). ESD ratio: median
+  equivalent diameter of the larger-grain cluster over that of the smaller-grain cluster.
+  Size AUC, Bright.\ AUC: single-descriptor separability of the clusters by equivalent
+  diameter and by mean BSE brightness. Circ.\ $\delta$: Cliff's $\delta$ of circularity,
+  larger- versus smaller-grain cluster (negative: larger grains less circular). Desc.\
+  AUC: cross-validated AUC of a logistic model predicting cluster membership from the
+  nine descriptors, with grain-level stratified five-fold (5-fold) and leave-one-mount-out
+  (LOMO) splits; Shape AUC uses only the five outline-shape descriptors. $V$: Cram\'er's
+  $V$ between cluster and mount. Definitions in Supplementary Section~S3.}
+  \label{tab:validation}
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+     & ESD & Size & Circ. & Bright. & \multicolumn{2}{c}{Desc.\ AUC} & Shape & \\
+    \cmidrule(lr){6-7}
+    Region & ratio & AUC & $\delta$ & AUC & 5-fold & LOMO & AUC & $V$ \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+
+
+def tab_sensitivity(VR, main=True):
+    """Main Table 4 (compact: All regions + per-region size AUC) or full supplement table."""
+    variants = [("dinov3|all", "(1) All grains"),
+                ("dinov3|unknowns", "(2) Unknowns, 18 mounts"),
+                ("dinov3|unknowns_no_Z1401", "(3) Analysis set"),
+                ("dinov3|unknowns_fine_grid", "(4) Unknowns, fine grid"),
+                ("grid606|unknowns_no_Z1401", "(5) (3) at 6.06\\,$\\mu$m/px"),
+                ("native250|unknowns_no_Z1401", "(6) (3), native SEM"),
+                ("native250|unknowns", "(7) (2), native SEM")]
+    if main:
+        rows = []
+        for key, lab in variants:
+            v = VR[key]
+            a = v["All regions"]
+            sz = "/".join(f2(v[g]["size_auc"]) if g in v else "---" for g in REGIONS)
+            rows.append(f"{lab} & {a['n']} & {a['k']} & {a['sil']:.2f} & {sz} & "
+                        f"{sgn(a['circ_delta'])} & {a['bright_auc']:.2f} & {f2(a.get('cramers_v_mount'))} & "
+                        f"{f2(a.get('ari_vs_ref'))} \\\\")
+        return (r"""\begin{table}[tbp]
+  \centering
+  \caption{Sensitivity of the clustering to reference zircons, crop window and image
+  resolution. (1) all 5540 grains retained by the tool, including reference zircons; (2) unknown grains of all 18 mounts; (3) analysis set (unknown grains, 17
+  mounts with 15\,$\mu$m spots); (4) unknown grains of the 12 mounts with a crop grid
+  $\le$1.52\,$\mu$m/px; (5) analysis set with every isolated grain downsampled to
+  6.06\,$\mu$m/px; (6) analysis set re-cut from the native BSE images at 2.5\,$\mu$m/px;
+  (7) as (2), re-cut from the native BSE images at 2.5\,$\mu$m/px with a 210\,$\mu$m window
+  for every mount. Columns refer to all regions pooled, except Size AUC, given per region
+  (AF / ME / NA / SA). $V$: Cram\'er's $V$ between cluster and mount. ARI: agreement with
+  the partition of the same grains from the tool's own crops (rows 5--7). Per-region values
+  in Supplementary Table~S4.}
+  \label{tab:sensitivity}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lrrrcrrrr}
+    \toprule
+    Data / images & $n$ & $k$ & Sil. & Size AUC (AF/ME/NA/SA) & Circ.\ $\delta$ & Bright. & $V$ & ARI \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+    rows = []
+    for key, lab in variants:
+        v = VR[key]
+        rows.append(r"\multicolumn{10}{l}{\textit{" + lab + r"}} \\")
+        for g in REGS:
+            if g not in v:
+                continue
+            a = v[g]
+            rows.append(f"\\quad {g} & {a['n']} & {a['k']} & {a['sil_k2']:.2f} & {a['esd_ratio']:.2f} & "
+                        f"{a['size_auc']:.2f} & {sgn(a['circ_delta'])} & {a['bright_auc']:.2f} & "
+                        f"{f2(a.get('desc_auc_lomo'))} & {f2(a.get('cramers_v_mount'))} \\\\")
+    return (r"""\begin{table}[p]
+  \centering
+  \caption{Full results of the sensitivity analyses (Table~4 of the main text), per
+  region. Sil.: cosine silhouette of the $k=2$ partition. LOMO: leave-one-mount-out
+  descriptor AUC. $V$: Cram\'er's $V$ between cluster and mount.}
+  \label{tab:s-sensitivity}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lrrrrrrrrr}
+    \toprule
+    Subset / region & $n$ & $k$ & Sil. & ESD ratio & Size AUC & Circ.\ $\delta$ & Bright.\ AUC & LOMO & $V$ \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+
+
+BACKBONES = [("dinov3", "DINOv3 ViT-S/16", "self-sup."),
+             ("dinov2_s", "DINOv2 ViT-S/14", "self-sup."),
+             ("clip_b16", "CLIP ViT-B/16", "image--text"),
+             ("resnet50", "ResNet-50", "supervised"),
+             ("descriptors", "Descriptors (9)", "hand-crafted")]
+
+
+def tab_backbones(VR, main=True):
+    if main:
+        rows = []
+        for key, name, kind in BACKBONES:
+            v = VR[f"{key}|unknowns"]
+            sz = "/".join(f2(v[g]["size_auc"]) for g in REGIONS)
+            vv = "/".join(f2(v[g].get("cramers_v_mount")) for g in ("Africa", "North America", "South America"))
+            ari = "---" if key == "dinov3" else f2(v["All regions"].get("ari_vs_ref"))
+            rows.append(f"{name} & {kind} & {sz} & {vv} & {v['All regions']['sil']:.2f} & {ari} \\\\")
+        return (r"""\begin{table}[tbp]
+  \centering
+  \caption{Comparison of image representations on the unknown grains of the 18 mounts
+  ($k=2$ per region). Size AUC per region (AF / ME / NA / SA). $V$: Cram\'er's $V$ between
+  cluster and mount (AF / NA / SA; the Middle East has one mount). Sil.: cosine silhouette
+  of the pooled $k=2$ partition (for the descriptors: standardized, then L2-normalized
+  like the embeddings). Training: self-supervised on images, image--text contrastive, supervised
+  on ImageNet labels, or hand-crafted. ARI: agreement with the DINOv3 partition (pooled). Full results in
+  Supplementary Table~S5.}
+  \label{tab:backbones}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llcccc}
+    \toprule
+    Representation & Training & Size AUC (AF/ME/NA/SA) & $V$ (AF/NA/SA) & Sil. & ARI \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+    rows = []
+    for key, name, kind in BACKBONES:
+        v = VR[f"{key}|unknowns"]
+        rows.append(r"\multicolumn{9}{l}{\textit{" + name + r"}} \\")
+        for g in REGS:
+            a = v[g]
+            rows.append(f"\\quad {g} & {a['k']} & {a['sil_k2']:.2f} & {a['esd_ratio']:.2f} & "
+                        f"{a['size_auc']:.2f} & {sgn(a['circ_delta'])} & {a['bright_auc']:.2f} & "
+                        f"{f2(a.get('cramers_v_mount'))} & "
+                        f"{'---' if key == 'dinov3' else f2(a.get('ari_vs_ref'))} \\\\")
+    return (r"""\begin{table}[p]
+  \centering
+  \caption{Comparison of image representations, per region (unknown grains, 18 mounts).
+  $k$: silhouette-selected number of clusters; all other columns refer to the $k=2$
+  partition. ARI: agreement with the DINOv3 partition of the same region.}
+  \label{tab:s-backbones}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    Representation / region & $k$ & Sil. & ESD ratio & Size AUC & Circ.\ $\delta$ & Bright.\ AUC & $V$ & ARI \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+
+
+def supp_mount_details(r, mi, P, S):
+    """Per-mount laser settings, spot/crop/filter counts, reference zircons, cluster share."""
+    from common import parse_scancsv, SCANCSV
+    FB = S["filter_bias"]
+    MD = P["mount_distribution"]["per_mount"]
+    order = sorted(mi, key=lambda m: (REGIONS.index(mi[m]["region"]), m))
+    rows = []
+    for m in order:
+        v, fb = mi[m], FB[m]
+        sp = parse_scancsv(SCANCSV / f"{m}.scancsv")
+        kept = r["mount"] == m
+        std_kept = int((kept & r["standard"].astype(bool)).sum())
+        share = f"{MD[m]['pct_large']:.0f}" if m in MD else "---"
+        rows.append(f"{tex_esc(short(m))} & {v['fluence'][0]:.2f} & {v['reprate'][0]:g} & {v['shots'][0]} & "
+                    f"{len(sp)} & {fb['n_crops']} & {fb['n_empty']} & {fb['n_no_grain']} & "
+                    f"{fb['min_esd_um']:.0f} & {std_kept} & {int(kept.sum()) - std_kept} & {share} \\\\")
+    t1 = (r"""\noindent\Cref{tab:s-mounts} lists, per mount, the laser settings recorded in the
+Chromium spot list, the number of selected spots and crops, the crops removed by each
+quality filter, the smallest grain that can pass the 2\% frame-fraction filter (as an
+equivalent diameter, $D_{\min}=W\sqrt{0.08/\pi}$ for a crop window of side $W$), the
+retained reference-zircon and unknown grains, and the share of the mount's analyzed grains
+assigned to the larger-grain cluster of its region. Sample-level geological information
+is given in \cref{tab:s-geology}.
+
+\begin{table}[p]
+  \centering
+  \caption{Per-mount acquisition settings, filtering and cluster shares. Fluence
+  (J\,cm$^{-2}$), repetition rate (Hz) and shots: ablation settings recorded in the
+  \texttt{.scancsv} file. Spots: selected spots. Crops: crops written (one per distinct
+  spot label). Empty / No grain: crops removed by the empty-crop and the 2\% frame-fraction
+  filters. $D_{\min}$: smallest equivalent diameter that passes the frame-fraction filter.
+  Std.\ / Unk.: retained reference-zircon and unknown grains. Large (\%): share of the
+  mount's analysis-set grains in the larger-grain cluster of its region.}
+  \label{tab:s-mounts}
+  \scriptsize
+  \setlength{\tabcolsep}{1.9pt}
+  \begin{tabular}{lrrrrrrrrrrr}
+    \toprule
+    Mount & Fluence & Rate & Shots & Spots & Crops & Empty & No grain & $D_{\min}$ ($\mu$m) & Std. & Unk. & Large (\%) \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[p]
+  \centering
+  \caption{Geological context of the samples. \textcolor{red}{\textbf{TBL: to be completed by Lance.}}}
+  \label{tab:s-geology}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llllll}
+    \toprule
+    Mount & Region & Lithology & Depositional env. & Stratigraphic unit & Age \\
+    \midrule
+""" + "\n".join(f"{tex_esc(short(m))} & {mi[m]['region']} & \\TBL & \\TBL & \\TBL & \\TBL \\\\" for m in order) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+    return t1
+
+
+def supp_stats(P, S):
+    rows = []
+    for lab, src in (("Analysis set (unknowns, 17 mounts)", P["cluster_stats"]),
+                     ("All 5540 grains retained by the tool, incl.\\ reference zircons", S["cluster_stats"])):
+        rows.append(r"\multicolumn{9}{l}{\textit{" + lab + r"}} \\")
+        for g in REGS:
+            s = src[g]
+            bic = s["gmm_bic"]
+            dbic = float(bic["1"]) - float(bic["2"]) if "1" in bic else float(bic[1]) - float(bic[2])
+            rows.append(f"\\quad {g} & {s['sil_obs']:.3f} & {s['sil_null_gauss_mean']:.3f} & "
+                        f"{s['sil_null_gauss_max']:.3f} & {s['sil_null_perm_mean']:.3f} & "
+                        f"{s['gmm_best_k']} & {dbic:.0f} & {s['bimodality_coeff']:.2f} & "
+                        f"{s['ari_seed_min']:.2f} / {s['ari_boot_p05']:.2f} \\\\")
+    return (r"""\noindent For each region, the observed cosine silhouette of the $k=2$ $k$-means
+partition is compared with two null models that contain no cluster structure: (i) 20
+samples from a multivariate Gaussian with the embedding's mean and covariance and (ii) 20
+copies of the embedding with each of the 384 dimensions independently permuted across
+grains (which destroys all correlations). Each null sample is L2-normalized and clustered
+exactly as the data. A Gaussian mixture (full covariance, 1--6 components) is fitted to
+the 10 leading principal components and scored by the Bayesian information criterion
+(BIC); $\Delta$BIC$_{1-2}>0$ favors two components over one. The bimodality coefficient
+$b=(g^2+1)/(\kappa+3(n-1)^2/((n-2)(n-3)))$ of the projection onto the line through the two
+centroids ($g$: skewness, $\kappa$: excess kurtosis) exceeds 0.555 for bimodal
+distributions. Stability is the minimum ARI over 50 seeds and the 5th-percentile ARI over
+50 bootstrap resamples.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Cluster-structure statistics. Sil.: observed cosine silhouette ($k=2$). Gauss
+  mean/max and Perm mean: silhouettes under the Gaussian and the permutation null models.
+  GMM $k$: BIC-optimal number of mixture components. $b$: bimodality coefficient.}
+  \label{tab:s-stats}
+  \scriptsize
+  \setlength{\tabcolsep}{1.8pt}
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    Data / region & Sil. & Gauss mean & Gauss max & Perm mean & GMM $k$ & $\Delta$BIC$_{1-2}$ & $b$ & ARI min / p05 \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent\textbf{Reference zircons.} """ + standards_text(S) + "\n")
+
+
+def standards_text(S):
+    st = S["standards"]
+    pr = st["per_region"]
+    s = (f"Of the 5540 grains retained by the tool, {st['n_standard']} "
+         f"({st['pct_standard']}\\%) were reference zircons. Per region: " +
+         "; ".join(f"{g} {pr[g]['n_std']} ({pr[g]['pct_std']}\\%), of which {pr[g]['std_in_large']} "
+                   f"in the larger-grain cluster" for g in REGIONS) +
+         f". In total, {pr['All regions']['std_in_large']} of the {st['n_standard']} reference "
+         f"zircons fell in the larger-grain cluster. Re-clustering without them changed the "
+         f"assignments of the unknown grains by ARI " +
+         ", ".join(f"{st['unknowns_only'][g]['ari_vs_full']:.2f} ({g})" for g in REGIONS) + ".")
+    return s
+
+
+def supp_texture_controls(TC, PT):
+    lab = {"a_paper_setting": "All 5540 grains retained by the tool",
+           "b_unknowns": "Unknowns, 18 mounts",
+           "c_unknowns_plus_pixel_and_mount": "Unknowns; descriptors + pixel sizes + mount identity",
+           "d_unknowns_within_mount": "Unknowns; within mount (mount means removed)",
+           "e_unknowns_fine_grid": "Unknowns, 12 mounts with crop grid $\\le$1.52\\,$\\mu$m/px",
+           "f_unknowns_native250": "Unknowns; native SEM crops, common 2.5\\,$\\mu$m/px",
+           "g_unknowns_native250_within_mount": "Unknowns; native SEM 2.5\\,$\\mu$m/px, within mount"}
+    rows = [f"{lab[k]} & {v['n']} & {v['texture_mean_emb']:.2f} & {v['texture_mean_desc']:.2f} \\\\"
+            for k, v in TC["texture"].items()]
+    rows.insert(0, r"\multicolumn{4}{l}{\textit{Analysis set (unknowns, 17 mounts)}} \\")
+    rows.insert(1, f"\\quad As in Fig.~5 & {PT['plain']['n']} & {PT['plain']['texture_mean_emb']:.2f} & "
+                   f"{PT['plain']['texture_mean_desc']:.2f} \\\\")
+    rows.insert(2, f"\\quad Descriptors + pixel sizes + mount & {PT['acq']['n']} & "
+                   f"{PT['acq']['texture_mean_emb']:.2f} & {PT['acq']['texture_mean_desc']:.2f} \\\\")
+    rows.insert(3, f"\\quad Within mount & {PT['within']['n']} & {PT['within']['texture_mean_emb']:.2f} & "
+                   f"{PT['within']['texture_mean_desc']:.2f} \\\\")
+    rows.insert(4, r"\multicolumn{4}{l}{\textit{Other subsets}} \\")
+    return (r"""\noindent Mean predictability (five-fold cross-validated Spearman $\rho$) of the six
+interior-texture features from the DINOv3 embedding and from the classical
+descriptors, under controls for acquisition. ``Pixel sizes + mount identity'' adds the
+log crop-grid pixel size, the log native SEM pixel size and a one-hot mount indicator to
+the descriptors; ``within mount'' subtracts each mount's mean from the embedding, the
+descriptors and the texture features before fitting; ``native SEM'' measures both the
+embedding and the texture features on crops re-cut from the raw BSE images at a common
+2.5\,$\mu$m\,px$^{-1}$.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Interior-texture predictability under acquisition controls (mean over the six
+  texture features).}
+  \label{tab:s-texctrl}
+  \small
+  \begin{tabular}{p{7.2cm}rrr}
+    \toprule
+    Setting & $n$ & Embedding & Descriptors \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent\textbf{Shape twins.} Among pairs of nearest neighbors in descriptor space (analysis
+set, $n=""" + str(PT["shape_twin"]["n"]) + r"""$), the embedding distance correlates with the
+interior-texture difference at Spearman $\rho=""" + f"{PT['shape_twin']['rho_emb_vs_texture']:.2f}" +
+            r"""$ and with the residual shape difference at $\rho=""" +
+            f"{PT['shape_twin']['rho_emb_vs_shape']:.2f}" + r"""$.
+
+\noindent\textbf{Independent segmentation.} We attempted to re-measure each grain on its
+reflected-light mosaic crop with the tool's optical isolation mode, to obtain descriptors
+from an independent mask. This segmentation is not reliable on these mosaics (Spearman
+$\rho=""" + f"{TC['optical_vs_sem_esd_spearman']:.2f}" + r"""$ between optical and BSE equivalent
+diameters over """ + str(TC["optical_n"]) + r""" grains), so it could not be used.
+""")
+
+
+def supp_registration(RG):
+    order = sorted([m for m in RG if not m.startswith("_")],
+                   key=lambda m: (REGIONS.index(RG[m]["region"]), m))
+    rows = [f"{tex_esc(short(m))} & {REG_ABBR[RG[m]['region']]} & {RG[m]['um_per_px']:.2f} & "
+            f"{RG[m]['n_checked']} & {RG[m]['n_reliable']} & {f2(RG[m]['median_um'], 1)} & "
+            f"{f2(RG[m]['p90_um'], 1)} \\\\" for m in order]
+    p = RG["_pooled"]
+    return (r"""\noindent Registration error was measured at independent check points: up to 60
+unknown-grain spots per mount located more than 300\,$\mu$m from both manual control
+grains. At each, the gradient-magnitude (grain-outline) image of a 300\,$\mu$m window of the
+warped BSE image was matched to the optical mosaic by normalized cross-correlation over
+shifts of up to $\pm$60\,$\mu$m; the shift at the correlation peak is the local
+misregistration. Raw intensities cannot be compared across the two modalities, so
+outlines are used; check points with a peak correlation below 0.3, or with the peak at the
+search limit, were discarded as unreliable. Over all mounts, """ + str(p["n"]) +
+            r""" check points were reliable, with a median misregistration of """ +
+            f"{p['median_um']:.1f}" + r"""\,$\mu$m and a 90th percentile of """ +
+            f"{p['p90_um']:.1f}" + r"""\,$\mu$m; """ + f"{p['pct_below_38um']:.1f}" +
+            r"""\% were below 38\,$\mu$m, the radius of the central window in which the tool
+selects the analyzed grain in a 210\,$\mu$m crop.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Registration error of the two-point SEM-to-mosaic alignment at independent
+  check points. Grid: pixel size of the aligned image. Checked / Reliable: check points
+  evaluated / retained. Median and P90: misregistration ($\mu$m).}
+  \label{tab:s-registration}
+  \scriptsize
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Mount & Reg. & Grid ($\mu$m/px) & Checked & Reliable & Median & P90 \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \midrule
+    All & & & & """ + str(p["n"]) + f" & {p['median_um']:.1f} & {p['p90_um']:.1f}" + r""" \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    r = build_grain_table()
+    mi = json.loads((CACHE / "mount_info.json").read_text())
+    (OUT / "tab_mounts.tex").write_text(mount_table(r, mi))
+    P = json.loads((CACHE / "primary_results.json").read_text())
+    S = json.loads((CACHE / "stats_results.json").read_text())
+    VR = json.loads((CACHE / "variants_results.json").read_text())
+    TC = json.loads((CACHE / "texture_controls.json").read_text())
+    PT = json.loads((CACHE / "primary_texture.json").read_text())
+    RG = json.loads((CACHE / "registration_results.json").read_text())
+    V = VR["dinov3|unknowns_no_Z1401"]
+    (OUT / "tab_clusters.tex").write_text(tab_clusters(P, r))
+    (OUT / "tab_validation.tex").write_text(tab_validation(V))
+    (OUT / "tab_sensitivity.tex").write_text(tab_sensitivity(VR, True))
+    (OUT / "tab_backbones.tex").write_text(tab_backbones(VR, True))
+    (OUT / "supp_mount_details.tex").write_text(supp_mount_details(r, mi, P, S))
+    (OUT / "supp_stats.tex").write_text(supp_stats(P, S))
+    (OUT / "supp_sensitivity.tex").write_text(tab_sensitivity(VR, False))
+    (OUT / "supp_backbones.tex").write_text(tab_backbones(VR, False))
+    (OUT / "supp_texture_controls.tex").write_text(supp_texture_controls(TC, PT))
+    (OUT / "supp_registration.tex").write_text(supp_registration(RG))
+    print(f"wrote {len(list(OUT.glob('*.tex')))} tables to {OUT}")
+
+
+if __name__ == "__main__":
+    main()

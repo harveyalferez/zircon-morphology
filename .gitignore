@@ -1,0 +1,18 @@
+# Python / OS cruft
+__pycache__/
+*.pyc
+.DS_Store
+
+# Data (distributed separately on Hugging Face) and everything the pipeline derives from it
+/SEM_images/
+/scans_and_mosaics/
+/aligned_sem_points/
+/image_per_marked_zircon/
+/image_per_marked_zircon_mosaic/
+/image_clusters/
+/image_clusters_per_region/
+/cluster_report.pdf
+.embed_cache.npz
+
+# Outputs of the paper analyses (regenerable; see paper_analysis/README.md)
+/paper_analysis/output/

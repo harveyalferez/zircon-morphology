@@ -1,0 +1,185 @@
+#!/usr/bin/env python
+"""Texture and independent-segmentation controls (Section 4.6, Table S6).
+
+1. Optical-mosaic descriptors: each grain is re-segmented on its OPTICAL mosaic crop
+   (different instrument, threshold and mask) and its size/shape measured in um, as a
+   candidate independent check of the DINOv3 clusters.  On these reflected-light
+   mosaics the segmentation is not reliable (optical vs BSE equivalent diameter,
+   Spearman rho = -0.08), so the check is reported only as attempted (Section S8).
+2. Interior-texture predictability (as in Fig. 5) under acquisition controls:
+   (a) as in the paper; (b) reference zircons removed; (c) descriptors augmented with
+   the mount's pixel sizes and mount identity; (d) within-mount (mount means removed
+   from embedding and features); (e) the 12 fine-grid mounts only; (f) the native250
+   variant, where embedding AND texture are measured on crops with a common 2.5 um/px.
+Writes output/cache/texture_controls.json.  Read-only.
+"""
+from __future__ import annotations
+
+import json
+import sys
+import warnings
+
+import numpy as np
+from PIL import Image
+
+from common import (CACHE, CROPS, CROPS_OPT, FEATS, HERE, REGIONS, build_grain_table,
+                             kmeans2, orient_large)
+
+warnings.filterwarnings("ignore")
+sys.path.insert(0, str(HERE))
+import cluster_zircons as cz  # noqa: E402
+from texture_features import TEX, texture_feats  # noqa: E402
+
+MI = json.loads((CACHE / "mount_info.json").read_text())
+FINE = [m for m, v in MI.items() if v["aligned_um_per_px"] <= 1.52]
+
+
+def shape_desc(mask, gray, upp, frac):
+    from skimage import measure
+    lbl = measure.label(mask)
+    if lbl.max() == 0:
+        return [np.nan] * 9
+    rp = max(measure.regionprops(lbl), key=lambda q: q.area)
+    peri = rp.perimeter or np.nan
+    circ = min(1.0, 4 * np.pi * rp.area / peri ** 2) if peri == peri else np.nan
+    minor = rp.axis_minor_length or np.nan
+    return [rp.equivalent_diameter_area * upp, rp.area * upp * upp, rp.solidity, circ,
+            rp.axis_major_length / minor if minor == minor else np.nan, rp.eccentricity,
+            rp.extent, float(gray[mask].mean()), frac]
+
+
+def measure_all(r, root, dark=False, upp_of=None, texture=True, rows=None):
+    rows = np.arange(len(r["paths"])) if rows is None else rows
+    D = np.full((len(r["paths"]), 9), np.nan)
+    T = np.full((len(r["paths"]), len(TEX)), np.nan)
+    for c, i in enumerate(rows):
+        p = root / r["paths"][i]
+        if not p.exists():
+            continue
+        iso, frac = cz.isolate_pointed_grain(p, dark=dark)
+        mask = np.asarray(iso).any(2)
+        if mask.sum() < 20:
+            continue
+        orig = np.asarray(Image.open(p).convert("RGB")).astype(float)
+        gray = 0.299 * orig[..., 0] + 0.587 * orig[..., 1] + 0.114 * orig[..., 2]
+        upp = upp_of(i, orig.shape[1])
+        D[i] = shape_desc(mask, gray, upp, frac)
+        if texture:
+            t = texture_feats(gray, mask)
+            if t:
+                T[i] = [t[k] for k in TEX]
+        if (c + 1) % 1000 == 0:
+            print(f"\r  {c + 1}/{len(rows)}", end="", flush=True)
+    print()
+    return D, T
+
+
+def predictability(Xemb, D, T, extra=None, within=None):
+    from scipy.stats import spearmanr
+    from sklearn.decomposition import PCA
+    from sklearn.linear_model import Ridge
+    from sklearn.model_selection import cross_val_predict
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    ok = np.isfinite(D).all(1) & np.isfinite(T).all(1) & np.isfinite(Xemb).all(1)
+    E = PCA(50, random_state=0).fit_transform(Xemb[ok])
+    Dd, Tt = D[ok], T[ok]
+    if extra is not None:
+        Dd = np.column_stack([Dd, extra[ok]])
+    if within is not None:            # remove mount means (acquisition offsets)
+        g = within[ok]
+        for a in set(g):
+            s = g == a
+            E[s] -= E[s].mean(0); Dd[s] -= Dd[s].mean(0); Tt[s] -= Tt[s].mean(0)
+    m = make_pipeline(StandardScaler(), Ridge(alpha=10.0))
+    cv = lambda X, y: float(spearmanr(y, cross_val_predict(m, X, y, cv=5)).correlation)
+    emb = [cv(E, Tt[:, j]) for j in range(Tt.shape[1])]
+    dsc = [cv(Dd, Tt[:, j]) for j in range(Tt.shape[1])]
+    return dict(n=int(ok.sum()), texture_mean_emb=round(float(np.mean(emb)), 3),
+                texture_mean_desc=round(float(np.mean(dsc)), 3),
+                per_feature={t: [round(a, 3), round(b, 3)] for t, a, b in zip(TEX, emb, dsc)})
+
+
+def main():
+    r = build_grain_table()
+    std = r["standard"].astype(bool)
+    cache = CACHE / "texture_measures.npz"
+    if cache.exists():
+        z = np.load(cache)
+        T0, Dopt, Dn, Tn = z["T0"], z["Dopt"], z["Dn"], z["Tn"]
+    else:
+        print("[texture] SEM crops (texture)")
+        _, T0 = measure_all(r, CROPS, upp_of=lambda i, w: r["upp"][i])
+        print("[texture] optical-mosaic crops (independent segmentation)")
+        Dopt, _ = measure_all(r, CROPS_OPT, dark=True, texture=False,
+                              upp_of=lambda i, w: 14 * r["spot_um"][i] / w)
+        print("[texture] native250 crops")
+        Dn, Tn = measure_all(r, CACHE / "native250_crops", upp_of=lambda i, w: 2.5)
+        np.savez(cache, T0=T0, Dopt=Dopt, Dn=Dn, Tn=Tn)
+    D0 = r["feats"]
+    out = {}
+
+    # --- 1. optical-mosaic (independent) descriptors vs DINOv3 clusters ---------
+    from scipy.stats import spearmanr
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import roc_auc_score
+    from sklearn.model_selection import LeaveOneGroupOut, StratifiedKFold, cross_val_predict
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    ok = np.isfinite(Dopt[:, 0]) & np.isfinite(D0[:, 0])
+    out["optical_vs_sem_esd_spearman"] = round(float(spearmanr(Dopt[ok, 0], D0[ok, 0]).correlation), 3)
+    out["optical_n"] = int(ok.sum())
+    out["optical"] = {}
+    model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000))
+    for reg in REGIONS + ["All regions"]:
+        sel = np.where(~std & ((r["region"] == reg) if reg != "All regions" else True))[0]
+        lab = kmeans2(r["Xn"][sel])
+        y = orient_large(lab, D0[sel, 0])
+        cols = [0, 2, 3, 4, 5, 6]                 # size + outline shape (no brightness/frac)
+        okk = np.isfinite(Dopt[sel][:, cols]).all(1)
+        Xo, yo, go = Dopt[sel][okk][:, cols], y[okk], r["mount"][sel][okk]
+        a = roc_auc_score(yo, Xo[:, 0])
+        p = cross_val_predict(model, Xo, yo, cv=StratifiedKFold(5, shuffle=True, random_state=0),
+                              method="predict_proba")[:, 1]
+        row = dict(n=int(okk.sum()), size_auc_optical=round(float(max(a, 1 - a)), 3),
+                   desc_auc_optical=round(float(roc_auc_score(yo, p)), 3))
+        if len(set(go)) > 1:
+            p = cross_val_predict(model, Xo, yo, cv=LeaveOneGroupOut(), groups=go,
+                                  method="predict_proba")[:, 1]
+            row["desc_auc_optical_lomo"] = round(float(roc_auc_score(yo, p)), 3)
+        out["optical"][reg] = row
+        print(f"  optical {reg:14s} {row}")
+
+    # --- 2. texture predictability under controls -------------------------------
+    logg = np.log(r["upp"])
+    logs = np.log([MI[m]["sem_um_per_px"] for m in r["mount"]])
+    from sklearn.preprocessing import OneHotEncoder
+    oh = OneHotEncoder().fit_transform(r["mount"][:, None]).toarray()
+    unk = ~std
+    fine = np.isin(r["mount"], FINE)
+    Xn250 = np.full_like(r["Xn"], np.nan)
+    z = np.load(CACHE / "emb_native250.npz")
+    e = z["emb"] / np.linalg.norm(z["emb"], axis=1, keepdims=True)
+    Xn250[z["keep"]] = e
+    tests = {
+        "a_paper_setting": (r["Xn"], D0, T0, None, None, np.ones(len(unk), bool)),
+        "b_unknowns": (r["Xn"], D0, T0, None, None, unk),
+        "c_unknowns_plus_pixel_and_mount": (r["Xn"], D0, T0,
+                                            np.column_stack([logg, logs, oh]), None, unk),
+        "d_unknowns_within_mount": (r["Xn"], D0, T0, None, r["mount"], unk),
+        "e_unknowns_fine_grid": (r["Xn"], D0, T0, None, None, unk & fine),
+        "f_unknowns_native250": (Xn250, Dn, Tn, None, None, unk),
+        "g_unknowns_native250_within_mount": (Xn250, Dn, Tn, None, r["mount"], unk),
+    }
+    out["texture"] = {}
+    for name, (X, D, T, extra, within, m) in tests.items():
+        res = predictability(X[m], D[m], T[m], None if extra is None else extra[m],
+                             None if within is None else within[m])
+        out["texture"][name] = res
+        print(f"  texture {name:36s} n={res['n']} emb={res['texture_mean_emb']} "
+              f"desc={res['texture_mean_desc']}")
+    (CACHE / "texture_controls.json").write_text(json.dumps(out, indent=2))
+
+
+if __name__ == "__main__":
+    main()

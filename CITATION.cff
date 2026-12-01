@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "zircon-morphology: a tool to discover morphological patterns in detrital zircons using self-supervised computer vision"
+authors:
+  - family-names: "Alférez"
+    given-names: "Germán H."
+    affiliation: "School of Computing, Southern Adventist University"
+  - family-names: "Pompe"
+    given-names: "Lance"
+    affiliation: "Geoscience Research Institute; Department of Earth and Biological Sciences, Loma Linda University"
+license: MIT
+version: "1.0.0"
