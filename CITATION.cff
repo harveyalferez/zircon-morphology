@@ -10,3 +10,16 @@ authors:
     affiliation: "Geoscience Research Institute; Department of Earth and Biological Sciences, Loma Linda University"
 license: MIT
 version: "1.0.0"
+doi: "10.5281/zenodo.24722162"
+repository-code: "https://github.com/harveyalferez/zircon-morphology"
+references:
+  - type: dataset
+    title: "Detrital zircon BSE images, optical mosaics and laser-ablation spot lists of 18 mounts"
+    authors:
+      - family-names: "Alférez"
+        given-names: "Germán H."
+      - family-names: "Pompe"
+        given-names: "Lance"
+    doi: "10.5281/zenodo.24722631"
+    license: CC-BY-4.0
+    year: 2026
