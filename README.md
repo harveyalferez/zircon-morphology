@@ -1,6 +1,7 @@
 # zircon-morphology
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24722162.svg)](https://doi.org/10.5281/zenodo.24722162)
+[![Code DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24722162.svg)](https://doi.org/10.5281/zenodo.24722162)
+[![Data DOI](https://img.shields.io/badge/data%20DOI-10.5281%2Fzenodo.24722631-blue)](https://doi.org/10.5281/zenodo.24722631)
 
 **Authors:** Germán H. Alférez (harveya@southern.edu) and Lance Pompe
 
@@ -12,6 +13,11 @@ PDF report.
 The optical mosaic images and the laser-ablation spot coordinates were acquired
 with **Chromium** (Teledyne Photon Machines). The SEM images are back-scattered
 electron (BSE) images from a scanning electron microscope.
+
+**Dataset:** the BSE images, optical mosaics and laser-ablation spot lists of the 18 mounts
+used in the paper are on Zenodo (CC BY 4.0):
+[https://doi.org/10.5281/zenodo.24722631](https://doi.org/10.5281/zenodo.24722631).
+See [Data](#data) for how to download and unpack them.
 
 ## Video demonstration
 
@@ -166,7 +172,7 @@ If you use this software, please cite it (see also [`CITATION.cff`](CITATION.cff
 
 > Alférez, G. H., Pompe, L. (2026). *zircon-morphology: a tool to discover morphological
 > patterns in detrital zircons using self-supervised computer vision* (v1.0.0). Zenodo.
-> https://doi.org/10.5281/zenodo.24722163
+> [https://doi.org/10.5281/zenodo.24722163](https://doi.org/10.5281/zenodo.24722163)
 
 The DOI [10.5281/zenodo.24722162](https://doi.org/10.5281/zenodo.24722162) always
 resolves to the latest version.
@@ -175,4 +181,4 @@ If you use the data, please cite:
 
 > Alférez, G. H., Pompe, L. (2026). *Detrital zircon BSE images, optical mosaics and
 > laser-ablation spot lists of 18 mounts* [Data set]. Zenodo.
-> https://doi.org/10.5281/zenodo.24722631
+> [https://doi.org/10.5281/zenodo.24722631](https://doi.org/10.5281/zenodo.24722631)
