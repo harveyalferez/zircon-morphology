@@ -13,6 +13,11 @@ The optical mosaic images and the laser-ablation spot coordinates were acquired
 with **Chromium** (Teledyne Photon Machines). The SEM images are back-scattered
 electron (BSE) images from a scanning electron microscope.
 
+## Video demonstration
+
+A 7-minute screen recording (no audio) demonstrates the tool:
+[`media/zircon-morphology-demo.mp4`](media/zircon-morphology-demo.mp4) (55 MB).
+
 ## Data
 
 ### Directory layout
