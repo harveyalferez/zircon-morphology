@@ -46,7 +46,7 @@ TABLES = OUT / "tables"
 for _d in (CACHE, FIGURES, TABLES):
     _d.mkdir(parents=True, exist_ok=True)
 
-REGIONS = ["Africa", "Middle East", "North America", "South America"]
+REGIONS = ["Southern Africa", "Middle East", "North America", "South America"]
 FEATS = ["esd_um", "area_um2", "solidity", "circularity", "aspect",
          "eccentricity", "extent", "brightness", "frac"]
 

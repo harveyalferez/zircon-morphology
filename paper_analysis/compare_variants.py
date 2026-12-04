@@ -20,7 +20,7 @@ from common import CACHE, REGIONS, build_grain_table, choose_k, kmeans2, table2_
 
 warnings.filterwarnings("ignore")
 MI = json.loads((CACHE / "mount_info.json").read_text())
-FINE = {m for m, v in MI.items() if v["aligned_um_per_px"] <= 1.52}   # 12 mounts
+FINE = {m for m, v in MI.items() if v["aligned_um_per_px"] <= 1.52}   # fine-grid mounts
 
 
 def load(name, r):

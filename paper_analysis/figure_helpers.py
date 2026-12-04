@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from paths import CLUSTERS_REGION_DIR, CROPS_SEM_DIR, DATA_DIR  # noqa: E402
 from cluster_zircons import isolate_pointed_grain  # noqa: E402
 
-REGIONS = ["Africa", "Middle East", "North America", "South America"]
+REGIONS = ["Southern Africa", "Middle East", "North America", "South America"]
 
 # Montage contents, matching cluster_zircons' --montage-max default.
 N_PER_CLUSTER = 60

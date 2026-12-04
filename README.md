@@ -14,7 +14,7 @@ The optical mosaic images and the laser-ablation spot coordinates were acquired
 with **Chromium** (Teledyne Photon Machines). The SEM images are back-scattered
 electron (BSE) images from a scanning electron microscope.
 
-**Dataset:** the BSE images, optical mosaics and laser-ablation spot lists of the 18 mounts
+**Dataset:** the BSE images, optical mosaics and laser-ablation spot lists of the 17 mounts
 used in the paper are on Zenodo (CC BY 4.0):
 [https://doi.org/10.5281/zenodo.24722631](https://doi.org/10.5281/zenodo.24722631).
 See [Data](#data) for how to download and unpack them.
@@ -42,7 +42,7 @@ A 7-minute screen recording (no audio) demonstrates the tool:
 - **`regions.csv`** — maps each sample to a geographic region.
 
 The image data are **not** in this repository; only the pipeline code, `alignment.csv`
-and `regions.csv` are. The data of the 18 mounts are archived on Zenodo under CC BY 4.0:
+and `regions.csv` are. The data of the 17 mounts are archived on Zenodo under CC BY 4.0:
 **[doi:10.5281/zenodo.24722631](https://doi.org/10.5281/zenodo.24722631)**. Download the
 ZIP archives into the root of this repository and unzip them there; the folder names
 inside the archives are the ones the pipeline expects:
@@ -75,7 +75,7 @@ directory is skipped.
 ### `regions.csv`
 
 A `Sample,Region` table. `Sample` is the base name above; `Region` is the
-geographic region the sample belongs to (Africa, Middle East, North America,
+geographic region the sample belongs to (Southern Africa, Middle East, North America,
 South America). It is read by the per-region clustering (`--per-region`) and the
 PDF report, which group all grains from the samples in a region together.
 
@@ -180,5 +180,5 @@ resolves to the latest version.
 If you use the data, please cite:
 
 > Alférez, G. H., Pompe, L. (2026). *Detrital zircon BSE images, optical mosaics and
-> laser-ablation spot lists of 18 mounts* [Data set]. Zenodo.
+> laser-ablation spot lists of 17 mounts* [Data set]. Zenodo.
 > [https://doi.org/10.5281/zenodo.24722631](https://doi.org/10.5281/zenodo.24722631)

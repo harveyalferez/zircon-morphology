@@ -14,7 +14,7 @@ doi: "10.5281/zenodo.24722162"
 repository-code: "https://github.com/harveyalferez/zircon-morphology"
 references:
   - type: dataset
-    title: "Detrital zircon BSE images, optical mosaics and laser-ablation spot lists of 18 mounts"
+    title: "Detrital zircon BSE images, optical mosaics and laser-ablation spot lists of 17 mounts"
     authors:
       - family-names: "Alférez"
         given-names: "Germán H."

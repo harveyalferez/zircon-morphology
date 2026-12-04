@@ -348,7 +348,7 @@ def main():
     total = round(sum(s["wall_s"] for s in stages.values()), 2)
     results = {
         "gpu": gpu_name,
-        "n_mounts": 18,
+        "n_mounts": len(list((Path(ZIRCON_SRC) / "scans_and_mosaics" / "scancsv").glob("*.scancsv"))),
         "n_grain_crops": n_grains_crops,
         "total_wall_s": total,
         "stages": stages,

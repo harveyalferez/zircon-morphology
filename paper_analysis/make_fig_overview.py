@@ -28,7 +28,7 @@ import cluster_zircons as cz  # noqa: E402
 Image.MAX_IMAGE_PIXELS = None
 HERE = Path(__file__).resolve().parent
 Z1401 = "#7 Z1401 BSE0000_stitch"
-COL = {"Africa": "#7b3294", "Middle East": "#e66101", "North America": "#1b7837",
+COL = {"Southern Africa": "#7b3294", "Middle East": "#e66101", "North America": "#1b7837",
        "South America": "#2166ac"}
 MOUNT_A, FOV_A = "#2 Z1003 BSE0000_stitch", 1200.0
 

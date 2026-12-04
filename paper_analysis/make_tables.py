@@ -14,7 +14,31 @@ from common import CACHE, REGIONS, TABLES, build_grain_table, parse_scancsv, SCA
 
 OUT = TABLES
 Z1401 = "#7 Z1401 BSE0000_stitch"
-REG_ABBR = {"Africa": "AF", "Middle East": "ME", "North America": "NA", "South America": "SA"}
+# Mount / grain counts used in captions; filled in main() from the data.
+CNT = {}
+
+# Geological context of the samples (Supplementary Table S2), supplied by L. Pompe
+# (Reviewer requested details - LP.docx, Dec. 2026).  Region is taken from regions.csv.
+GEOLOGY = {
+    "#1 SA2": ("Sandstone", "Fluvial", "Peninsula Fm", "Ordovician"),
+    "#5 SA3": ("Sandstone", "Fluvial", "Adelaide Fm", "Permian"),
+    "#6 SA1": ("Sandstone", "Shallow marine", "Wittenberg Gp", "Devonian"),
+    "#2 Nubian SS": ("Sandstone", "Fluvial--shallow marine", "Umm Ishrin Sandstone", "Cambrian"),
+    "#1 Z2602": ("Sandstone", "Lacustrine", "Green River Fm", "Eocene"),
+    "#2 Z2801": ("Sandstone", "Fluvial--shallow marine", "Tapeats Fm", "Cambrian"),
+    "#3 Z2702": ("Sandstone", "Fluvial", "Bridger Fm", "Eocene"),
+    "#4 WY02": ("Sandstone", "Fluvial--shallow marine", "Lance Fm", "Cretaceous"),
+    "#4 Z2703": ("Quartzite", "Fluvial--shallow marine", "Uinta Mountain Gp", "Neoproterozoic"),
+    "#6 ASF-22C": ("Sandstone", "Eolian", "Coconino Fm", "Permian"),
+    "#7 Z1401": ("Shale", "Marine", "Mancos Gp", "Cretaceous"),
+    "#2 Z1003": ("Sandstone", "Eolian", "Entrada Fm", "Jurassic"),
+    "#1 Z1206": ("Sandstone", "Eolian", "Navajo Fm (Carmel)", "Jurassic"),
+    "#3 WY04": ("Sandstone", "Fluvial", "Luribay Fm", "Paleogene"),
+    "#3 Z0701": ("Sandstone", "Eolian", "Navajo Fm (Navajo)", "Jurassic"),
+    "#4 Z0814": ("Sandstone", "Eolian", "Navajo Fm (giant pipe)", "Jurassic"),
+    "#5 B23.03D": ("Sandstone", "Lacustrine", "El Molino Fm", "Cretaceous"),
+}
+REG_ABBR = {"Southern Africa": "AF", "Middle East": "ME", "North America": "NA", "South America": "SA"}
 
 
 def short(m):
@@ -52,7 +76,7 @@ def mount_table(r, mi):
   BSE pixel size, from the mosaic pixel size and the fitted similarity scale. Crop grid:
   pixel size of the warped SEM image from which crops are cut (the mosaic grid, capped at
   12{,}288\,px per side). Grains: unknown grains retained after the quality filters.
-  Region: AF Africa, ME Middle East, NA North America, SA South America.}
+  Region: AF Southern Africa, ME Middle East, NA North America, SA South America.}
   \label{tab:mounts}
   \scriptsize
   \setlength{\tabcolsep}{2.6pt}
@@ -63,7 +87,7 @@ def mount_table(r, mi):
     \midrule
 """ + body + r"""
     \midrule
-    \multicolumn{9}{l}{Total (18 mounts)} & """ + str(tot_unk) + r""" \\
+    \multicolumn{9}{l}{Total (""" + str(CNT["mounts"]) + r""" mounts)} & """ + str(tot_unk) + r""" \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -109,7 +133,7 @@ def tab_clusters(P, r):
                     f"({s['ari_boot_p05']:.2f}) \\\\" + (" \\midrule" if g == "South America" else ""))
     return (r"""\begin{table}[tbp]
   \centering
-  \caption{Clustering of the analysis set (unknown grains from the 17 mounts with 15\,$\mu$m
+  \caption{Clustering of the analysis set (unknown grains from the """ + str(CNT["as_mounts"]) + r""" mounts with 15\,$\mu$m
   spots). $k$: number of clusters selected by the mean cosine silhouette ($k=2,\dots,10$).
   Sizes: grains in the larger-grain / smaller-grain cluster. Sil.: observed cosine
   silhouette of the $k=2$ partition. Null sil.: mean (maximum) silhouette of the same
@@ -173,7 +197,7 @@ def tab_validation(V):
 def tab_sensitivity(VR, main=True):
     """Main Table 4 (compact: All regions + per-region size AUC) or full supplement table."""
     variants = [("dinov3|all", "(1) All grains"),
-                ("dinov3|unknowns", "(2) Unknowns, 18 mounts"),
+                ("dinov3|unknowns", f"(2) Unknowns, {CNT['mounts']} mounts"),
                 ("dinov3|unknowns_no_Z1401", "(3) Analysis set"),
                 ("dinov3|unknowns_fine_grid", "(4) Unknowns, fine grid"),
                 ("grid606|unknowns_no_Z1401", "(5) (3) at 6.06\\,$\\mu$m/px"),
@@ -191,9 +215,9 @@ def tab_sensitivity(VR, main=True):
         return (r"""\begin{table}[tbp]
   \centering
   \caption{Sensitivity of the clustering to reference zircons, crop window and image
-  resolution. (1) all 5540 grains retained by the tool, including reference zircons; (2) unknown grains of all 18 mounts; (3) analysis set (unknown grains, 17
-  mounts with 15\,$\mu$m spots); (4) unknown grains of the 12 mounts with a crop grid
-  $\le$1.52\,$\mu$m/px; (5) analysis set with every isolated grain downsampled to
+  resolution. (1) all """ + str(CNT["all"]) + r""" grains retained by the tool, including reference zircons; (2) unknown grains of all """ + str(CNT["mounts"]) + r""" mounts; (3) analysis set (unknown grains, """ + str(CNT["as_mounts"]) + r"""
+  mounts with 15\,$\mu$m spots); (4) unknown grains of the """ + str(CNT["fine"]) + r""" mounts with a crop grid
+  $\le$""" + f"{CNT['fine_max']:.2f}" + r"""\,$\mu$m/px; (5) analysis set with every isolated grain downsampled to
   6.06\,$\mu$m/px; (6) analysis set re-cut from the native BSE images at 2.5\,$\mu$m/px;
   (7) as (2), re-cut from the native BSE images at 2.5\,$\mu$m/px with a 210\,$\mu$m window
   for every mount. Columns refer to all regions pooled, except Size AUC, given per region
@@ -255,12 +279,12 @@ def tab_backbones(VR, main=True):
         for key, name, kind in BACKBONES:
             v = VR[f"{key}|unknowns"]
             sz = "/".join(f2(v[g]["size_auc"]) for g in REGIONS)
-            vv = "/".join(f2(v[g].get("cramers_v_mount")) for g in ("Africa", "North America", "South America"))
+            vv = "/".join(f2(v[g].get("cramers_v_mount")) for g in ("Southern Africa", "North America", "South America"))
             ari = "---" if key == "dinov3" else f2(v["All regions"].get("ari_vs_ref"))
             rows.append(f"{name} & {kind} & {sz} & {vv} & {v['All regions']['sil']:.2f} & {ari} \\\\")
         return (r"""\begin{table}[tbp]
   \centering
-  \caption{Comparison of image representations on the unknown grains of the 18 mounts
+  \caption{Comparison of image representations on the unknown grains of the """ + str(CNT["mounts"]) + r""" mounts
   ($k=2$ per region). Size AUC per region (AF / ME / NA / SA). $V$: Cram\'er's $V$ between
   cluster and mount (AF / NA / SA; the Middle East has one mount). Sil.: cosine silhouette
   of the pooled $k=2$ partition (for the descriptors: standardized, then L2-normalized
@@ -291,7 +315,7 @@ def tab_backbones(VR, main=True):
                         f"{'---' if key == 'dinov3' else f2(a.get('ari_vs_ref'))} \\\\")
     return (r"""\begin{table}[p]
   \centering
-  \caption{Comparison of image representations, per region (unknown grains, 18 mounts).
+  \caption{Comparison of image representations, per region (unknown grains, """ + str(CNT["mounts"]) + r""" mounts).
   $k$: silhouette-selected number of clusters; all other columns refer to the $k=2$
   partition. ARI: agreement with the DINOv3 partition of the same region.}
   \label{tab:s-backbones}
@@ -355,15 +379,16 @@ is given in \cref{tab:s-geology}.
 
 \begin{table}[p]
   \centering
-  \caption{Geological context of the samples. \textcolor{red}{\textbf{TBL: to be completed by Lance.}}}
+  \caption{Geological context of the samples (lithology, depositional environment,
+  stratigraphic unit and age).}
   \label{tab:s-geology}
   \scriptsize
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{llllll}
+  \begin{tabular}{ll>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.9cm}l}
     \toprule
     Mount & Region & Lithology & Depositional env. & Stratigraphic unit & Age \\
     \midrule
-""" + "\n".join(f"{tex_esc(short(m))} & {mi[m]['region']} & \\TBL & \\TBL & \\TBL & \\TBL \\\\" for m in order) + r"""
+""" + "\n".join(f"{tex_esc(short(m))} & {mi[m]['region']} & " + " & ".join(GEOLOGY[short(m)]) + " \\\\" for m in order) + r"""
     \bottomrule
   \end{tabular}
 \end{table}
@@ -373,8 +398,8 @@ is given in \cref{tab:s-geology}.
 
 def supp_stats(P, S):
     rows = []
-    for lab, src in (("Analysis set (unknowns, 17 mounts)", P["cluster_stats"]),
-                     ("All 5540 grains retained by the tool, incl.\\ reference zircons", S["cluster_stats"])):
+    for lab, src in ((f"Analysis set (unknowns, {CNT['as_mounts']} mounts)", P["cluster_stats"]),
+                     (f"All {CNT['all']} grains retained by the tool, incl.\\ reference zircons", S["cluster_stats"])):
         rows.append(r"\multicolumn{9}{l}{\textit{" + lab + r"}} \\")
         for g in REGS:
             s = src[g]
@@ -420,7 +445,7 @@ distributions. Stability is the minimum ARI over 50 seeds and the 5th-percentile
 def standards_text(S):
     st = S["standards"]
     pr = st["per_region"]
-    s = (f"Of the 5540 grains retained by the tool, {st['n_standard']} "
+    s = (f"Of the {CNT['all']} grains retained by the tool, {st['n_standard']} "
          f"({st['pct_standard']}\\%) were reference zircons. Per region: " +
          "; ".join(f"{g} {pr[g]['n_std']} ({pr[g]['pct_std']}\\%), of which {pr[g]['std_in_large']} "
                    f"in the larger-grain cluster" for g in REGIONS) +
@@ -432,16 +457,16 @@ def standards_text(S):
 
 
 def supp_texture_controls(TC, PT):
-    lab = {"a_paper_setting": "All 5540 grains retained by the tool",
-           "b_unknowns": "Unknowns, 18 mounts",
+    lab = {"a_paper_setting": f"All {CNT['all']} grains retained by the tool",
+           "b_unknowns": f"Unknowns, {CNT['mounts']} mounts",
            "c_unknowns_plus_pixel_and_mount": "Unknowns; descriptors + pixel sizes + mount identity",
            "d_unknowns_within_mount": "Unknowns; within mount (mount means removed)",
-           "e_unknowns_fine_grid": "Unknowns, 12 mounts with crop grid $\\le$1.52\\,$\\mu$m/px",
+           "e_unknowns_fine_grid": f"Unknowns, {CNT['fine']} mounts with crop grid $\\le$" + f"{CNT['fine_max']:.2f}" + "\\,$\\mu$m/px",
            "f_unknowns_native250": "Unknowns; native SEM crops, common 2.5\\,$\\mu$m/px",
            "g_unknowns_native250_within_mount": "Unknowns; native SEM 2.5\\,$\\mu$m/px, within mount"}
     rows = [f"{lab[k]} & {v['n']} & {v['texture_mean_emb']:.2f} & {v['texture_mean_desc']:.2f} \\\\"
             for k, v in TC["texture"].items()]
-    rows.insert(0, r"\multicolumn{4}{l}{\textit{Analysis set (unknowns, 17 mounts)}} \\")
+    rows.insert(0, r"\multicolumn{4}{l}{\textit{Analysis set (unknowns, " + str(CNT["as_mounts"]) + r" mounts)}} \\")
     rows.insert(1, f"\\quad As in Fig.~5 & {PT['plain']['n']} & {PT['plain']['texture_mean_emb']:.2f} & "
                    f"{PT['plain']['texture_mean_desc']:.2f} \\\\")
     rows.insert(2, f"\\quad Descriptors + pixel sizes + mount & {PT['acq']['n']} & "
@@ -532,6 +557,10 @@ def main():
     OUT.mkdir(exist_ok=True)
     r = build_grain_table()
     mi = json.loads((CACHE / "mount_info.json").read_text())
+    CNT.update(all=int(len(r["mount"])), mounts=len(mi),
+               as_mounts=sum(1 for m, v in mi.items() if v["spot_um"] == [15.0]),
+               fine=sum(1 for v in mi.values() if v["aligned_um_per_px"] <= 1.52),
+               fine_max=max(v["aligned_um_per_px"] for v in mi.values() if v["aligned_um_per_px"] <= 1.52))
     (OUT / "tab_mounts.tex").write_text(mount_table(r, mi))
     P = json.loads((CACHE / "primary_results.json").read_text())
     S = json.loads((CACHE / "stats_results.json").read_text())
