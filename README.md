@@ -1,7 +1,7 @@
 # zircon-morphology
 
 [![Code DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24722162.svg)](https://doi.org/10.5281/zenodo.24722162)
-[![Data DOI](https://img.shields.io/badge/data%20DOI-10.5281%2Fzenodo.24833254-blue)](https://doi.org/10.5281/zenodo.24833254)
+[![Data DOI](https://img.shields.io/badge/data%20DOI-10.5281%2Fzenodo.24843293-blue)](https://doi.org/10.5281/zenodo.24843293)
 
 **Authors:** Germán H. Alférez (harveya@southern.edu) and Lance Pompe
 
@@ -16,7 +16,7 @@ electron (BSE) images from a scanning electron microscope.
 
 **Dataset:** the BSE images, optical mosaics and laser-ablation spot lists of the 17 mounts
 used in the paper are on Zenodo (CC BY 4.0):
-[https://doi.org/10.5281/zenodo.24833254](https://doi.org/10.5281/zenodo.24833254).
+[https://doi.org/10.5281/zenodo.24843293](https://doi.org/10.5281/zenodo.24843293).
 See [Data](#data) for how to download and unpack them.
 
 ## Video demonstration
@@ -43,7 +43,7 @@ A 7-minute screen recording (no audio) demonstrates the tool:
 
 The image data are **not** in this repository; only the pipeline code, `alignment.csv`
 and `regions.csv` are. The data of the 17 mounts are archived on Zenodo under CC BY 4.0:
-**[doi:10.5281/zenodo.24833254](https://doi.org/10.5281/zenodo.24833254)**. Download the
+**[doi:10.5281/zenodo.24843293](https://doi.org/10.5281/zenodo.24843293)**. Download the
 ZIP archives into the root of this repository and unzip them there; the folder names
 inside the archives are the ones the pipeline expects:
 
@@ -130,10 +130,38 @@ bash run_all.sh 5        # non-interactive: start from step 5
 | Step | Script | Output |
 |------|--------|--------|
 | 1 | `align_by_points.py` | SEM warped into mosaic pixel grid (`aligned_sem_points/`) |
-| 2 | `extract_zircon_images.py` | one crop per marked zircon (`image_per_marked_zircon/`) |
+| 2 | `extract_zircon_images.py` | one crop per marked zircon (`image_per_marked_zircon/`), SEM crops at a common 2.5 µm/px |
 | 3 | `cluster_zircons.py --modality sem` | global DINOv3 + KMeans clusters (`image_clusters/`) |
 | 4 | `cluster_zircons.py --per-sample` / `--per-region` | per-sample (`image_clusters/per_sample/`) and per-region (`image_clusters_per_region/`) clusters |
 | 5 | `make_report.py` | `cluster_report.pdf` (per region) |
+
+## Cropping modes
+
+Every crop is centred on a laser spot and spans 14 spot diameters (210 µm for a
+15 µm spot). The SEM crops are cut in one of two modes:
+
+- **`native` (default):** each crop is resampled directly from the raw SEM image,
+  through the two-point similarity transform of step 1, at one common pixel size
+  for every mount (`--um-per-px`, default 2.5 µm/px). Every grain is then seen at
+  the same resolution, whatever the pixel size of its SEM image or of the laser's
+  optical mosaic. Choose a common pixel size at least as coarse as the coarsest
+  native SEM pixel size of your mounts, so that no image is upsampled; the script
+  prints each mount's native SEM pixel size and warns otherwise.
+- **`mosaic` (quick look):** each crop is cut from the SEM warped into the optical
+  mosaic's pixel grid (`aligned_sem_points/<name>.tiff`). Its pixel size is then
+  that of each mount's optical mosaic, which can differ by an order of magnitude
+  between mounts (0.50–6.06 µm/px in our data), so grains of different mounts are
+  not seen at the same resolution.
+
+```bash
+python extract_zircon_images.py                      # native, 2.5 µm/px (default)
+python extract_zircon_images.py --um-per-px 3.0      # another common pixel size
+python extract_zircon_images.py --sem-grid mosaic    # quick look on the mosaic grid
+```
+
+`image_per_marked_zircon/crops_info.json` records the mode and each mount's crop
+pixel size and window. Optical crops are always cut from the mosaic at its own
+pixel size.
 
 ## Paper analyses
 
@@ -157,7 +185,7 @@ order, and which script produces which table or figure.
   the raw SEM / optical images as a visual alignment check.
 
 Most scripts need the `computervision` conda env (torch / scikit-image /
-matplotlib); the crop step (`extract_zircon_images.py`) uses only PIL.
+matplotlib); the crop step (`extract_zircon_images.py`) needs numpy, scipy and PIL.
 
 ## License
 
@@ -181,4 +209,4 @@ If you use the data, please cite:
 
 > Alférez, G. H., Pompe, L. (2026). *Detrital zircon BSE images, optical mosaics and
 > laser-ablation spot lists of 17 mounts* [Data set]. Zenodo.
-> [https://doi.org/10.5281/zenodo.24833254](https://doi.org/10.5281/zenodo.24833254)
+> [https://doi.org/10.5281/zenodo.24843293](https://doi.org/10.5281/zenodo.24843293)

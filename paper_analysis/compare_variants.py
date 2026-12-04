@@ -7,7 +7,9 @@ For every (variant, subset, region) it reports: k chosen by cosine silhouette,
 silhouette at that k, the Table-2 statistics of the k=2 split, the leave-one-
 mount-out descriptor AUC, how well mount identity alone predicts cluster
 membership (Cramer's V), and agreement (ARI) with the reference partition
-(original DINOv3 embedding, same grains, same subset).
+(the primary DINOv3 embedding of the native 2.5 um/px crops, same grains, same subset).
+The fine-grid subset (mounts whose optical-mosaic grid is <= 1.52 um/px) is
+evaluated for the primary crops and for the quick-look mosaic-grid crops.
 """
 from __future__ import annotations
 
@@ -97,13 +99,14 @@ def main():
         res = run(r, X0, f(allrows), tag=f"dinov3/{sname}")
         ref[sname] = {reg: (v["_sel"], v["_y"]) for reg, v in res.items()}
         out[f"dinov3|{sname}"] = res
-    for v in ["grid606", "native250", "dinov2_s", "clip_b16", "resnet50", "descriptors"]:
+    variant_subsets = {"grid606": ["all", "unknowns", "unknowns_no_Z1401"],
+                       "mosaicgrid": ["all", "unknowns", "unknowns_no_Z1401", "unknowns_fine_grid"]}
+    for v in ["grid606", "mosaicgrid", "dinov2_s", "clip_b16", "resnet50", "descriptors"]:
         X, keep = load(v, r)
         Xfull = np.full((len(std), X.shape[1]), np.nan)
         Xfull[keep] = X
         avail = np.zeros(len(std), bool); avail[keep] = True
-        for sname in (["all", "unknowns"] if v not in ("grid606", "native250")
-                      else ["all", "unknowns", "unknowns_no_Z1401"]):
+        for sname in variant_subsets.get(v, ["all", "unknowns"]):
             rows = subsets[sname](allrows)
             rows = rows[avail[rows]]
             print(f"[{v}] {sname}")

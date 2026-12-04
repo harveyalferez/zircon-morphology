@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import hashlib
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -60,11 +61,16 @@ def build(out_path):
         y = orient_large(lab, r["feats"][idx, 0])           # 1 = larger-grain cluster
         d = work / reg
         d.mkdir(parents=True, exist_ok=True)
-        if not (d / "map_by_cluster.png").exists():
+        key = hashlib.sha1("\n".join(r["paths"][idx]).encode()).hexdigest()
+        stale = (not (d / "map_by_cluster.png").exists()
+                 or not (d / "members.sha1").exists()
+                 or (d / "members.sha1").read_text().strip() != key)
+        if stale:                                           # region's grain set changed
             coords = cz.three_d_map(X, seed=0)
             # colour order: larger-grain cluster = C0 (blue), smaller = C1 (orange)
             cz.scatter3d(coords, list(1 - y), {0: "larger", 1: "smaller"},
                          d / "map_by_cluster.png", reg, "cluster")
+            (d / "members.sha1").write_text(key + "\n")
         maps.append(M.load_map(d))
         mons = []
         for c in (1, 0):

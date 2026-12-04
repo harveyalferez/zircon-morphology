@@ -5,7 +5,7 @@ output/cache/primary_texture.json.  Read-only.
 
 Fig. 5 shows, per feature, its predictability from (i) the DINOv3 embedding,
 (ii) the nine classical descriptors, and (iii) the descriptors plus the acquisition
-covariates (log crop-grid pixel size, log native SEM pixel size, mount identity), and,
+covariates (log mosaic-grid pixel size, log native SEM pixel size, mount identity), and,
 as triangles, the within-mount predictability (mount means removed).
 """
 from __future__ import annotations
@@ -70,7 +70,7 @@ def texture(r, mask):
     from texture_controls import predictability
     from sklearn.preprocessing import OneHotEncoder
     T0 = np.load(CACHE / "texture_measures.npz")["T0"]
-    logg = np.log(r["upp"])
+    logg = np.log(r["grid_upp"])
     logs = np.log([MI[m]["sem_um_per_px"] for m in r["mount"]])
     oh = OneHotEncoder().fit_transform(r["mount"][:, None]).toarray()
     acq = np.column_stack([logg, logs, oh])

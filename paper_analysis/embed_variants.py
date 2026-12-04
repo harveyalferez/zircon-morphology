@@ -2,12 +2,13 @@
 """Analyses that re-embed grains (GPU).  Read-only with respect to the tool.
 
 Variants (each saved to output/cache/emb_<name>.npz with the grain keys used):
-  orig        pipeline crops as used in the paper (check: must match the cache)
-  grid606     every isolated grain downsampled to the coarsest grid, 6.06 um/px
-  native250   every grain re-cropped from the RAW SEM image (not the mosaic-grid
-              warp), with the SAME 210 um window for all 18 mounts (incl. the
-              40 um-spot mount) and a common 2.5 um/px (>= every native SEM pixel
-              size), then isolated and embedded exactly as in the pipeline.
+  orig        the tool's crops as used in the paper: resampled from the raw SEM
+              image at a common 2.5 um/px (check: must match the tool's cache)
+  grid606     every isolated grain downsampled further to 6.06 um/px, the coarsest
+              optical-mosaic grid
+  mosaicgrid  the tool's quick-look crops (extract_zircon_images.py --sem-grid
+              mosaic): cut from the SEM warped into each mount's optical-mosaic
+              grid, 0.50-6.06 um/px, then isolated and embedded as in the pipeline
 Comparison of representations on the 'orig' images (Table 5):
   dinov2_s    DINOv2 ViT-S/14 (self-supervised)          facebook/dinov2-small
   clip_b16    CLIP ViT-B/16 (language-supervised)        openai/clip-vit-base-patch16
@@ -24,14 +25,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from common import (ALIGNED, CACHE, CROPS, MOSAIC, SEM, build_grain_table,
-                             glob_escape, parse_align)
+from common import CACHE, CROPS, HERE, build_grain_table
 
 Image.MAX_IMAGE_PIXELS = None
 import cluster_zircons as cz  # noqa: E402  (application module, imported only)
 
-COMMON_UPP = 2.5      # um/px, coarser than every native SEM pixel (max 2.50)
-WINDOW_UM = 210.0     # 14 x 15 um spot
+GRID_COARSEST = 6.063  # um/px, the coarsest optical-mosaic grid
 
 
 def isolated_orig(r):
@@ -53,35 +52,12 @@ def downsample(imgs, upp, target):
     return out
 
 
-def native_crops(r, out_dir):
-    """Re-crop every retained grain's spot from the raw SEM image at COMMON_UPP."""
-    from scipy import ndimage
-    tf = json.loads((ALIGNED / "transforms.json").read_text())
-    out_dir.mkdir(parents=True, exist_ok=True)
-    N = int(round(WINDOW_UM / COMMON_UPP))            # 84 px
-    OS = 4                                            # oversample, then box-reduce
-    n = N * OS
-    off = (np.arange(n) - (n - 1) / 2) * (COMMON_UPP / OS)   # um offsets
-    for mount in sorted(set(r["mount"])):
-        sel = np.where(r["mount"] == mount)[0]
-        cx, cy, sw, sh = parse_align(MOSAIC / f"{mount}.Align")
-        mw, mh = Image.open(MOSAIC / f"{mount}.bmp").size
-        ux, uy = sw / mw, sh / mh
-        T = np.array(tf[mount]["matrix"]); Ti = np.linalg.inv(T)
-        sem = np.asarray(Image.open(next(SEM.glob(f"{glob_escape(mount)}.tif*"))).convert("L"),
-                         float)
-        for i in sel:
-            px = (r["stage_x"][i] - (cx - sw / 2)) / ux
-            py = (r["stage_y"][i] - (cy - sh / 2)) / uy
-            gx, gy = np.meshgrid(px + off / ux, py + off / uy)
-            P = np.stack([gx.ravel(), gy.ravel(), np.ones(gx.size)])
-            S = Ti @ P
-            v = ndimage.map_coordinates(sem, [S[1], S[0]], order=1, cval=0.0).reshape(n, n)
-            im = Image.fromarray(np.clip(v, 0, 255).astype(np.uint8)).resize((N, N), Image.BOX)
-            d = out_dir / mount
-            d.mkdir(exist_ok=True)
-            im.convert("RGB").save(d / f"{r['spot'][i]}.png")
-        print(f"[native] {mount}: {len(sel)} crops")
+def mosaicgrid_crops(out_dir):
+    """Cut the tool's quick-look crops (SEM on the optical-mosaic grid) into out_dir."""
+    import subprocess
+    subprocess.run([sys.executable, str(HERE.parent / "extract_zircon_images.py"),
+                    "--sem-grid", "mosaic", "--sem-only", "--sem-out", str(out_dir)],
+                   cwd=HERE.parent, check=True, stdout=subprocess.DEVNULL)
 
 
 def isolate_dir(r, root):
@@ -149,13 +125,13 @@ def main(variants):
                          * r["Xn"], axis=1)
             print(f"[orig] corr with cached embeddings = {c:.5f}; min cosine = {cos.min():.4f}")
         elif v == "grid606":
-            emb, _ = cz.embed_images(downsample(orig, r["upp"], 6.063))
-        elif v == "native250":
-            root = CACHE / "native250_crops"
+            emb, _ = cz.embed_images(downsample(orig, r["upp"], GRID_COARSEST))
+        elif v == "mosaicgrid":
+            root = CACHE / "mosaicgrid_crops"
             if not root.exists():
-                native_crops(r, root)
+                mosaicgrid_crops(root)
             keep, imgs = isolate_dir(r, root)
-            print(f"[native250] {len(keep)} of {len(r['paths'])} grains pass the filters")
+            print(f"[mosaicgrid] {len(keep)} of {len(r['paths'])} grains pass the filters")
             emb, _ = cz.embed_images(imgs)
         else:
             emb = embed_hf(orig, v)
@@ -164,4 +140,4 @@ def main(variants):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["orig", "grid606", "native250", "dinov2_s", "clip_b16", "resnet50"])
+    main(sys.argv[1:] or ["orig", "grid606", "mosaicgrid", "dinov2_s", "clip_b16", "resnet50"])

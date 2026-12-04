@@ -102,9 +102,19 @@ def load_regions():
     return m
 
 
+def crop_um_per_px():
+    """mount -> pixel size (um/px) of the tool's SEM crops, from the crops_info.json
+    written by extract_zircon_images.py (native mode: the common pixel size)."""
+    f = CROPS / "crops_info.json"
+    if not f.exists():
+        return {}
+    return {m: v["um_per_px"] for m, v in json.loads(f.read_text())["mounts"].items()}
+
+
 def mount_info():
     """Per-mount acquisition/imaging parameters derived from the raw files."""
     regions = load_regions()
+    cupp = crop_um_per_px()
     tf = json.loads((ALIGNED / "transforms.json").read_text())
     info = {}
     for base in sorted(regions):
@@ -122,6 +132,7 @@ def mount_info():
             sem_px=list(sem.size), sem_um_per_px=mos_upp * scale,
             sem_fov_um=[sem.size[0] * mos_upp * scale, sem.size[1] * mos_upp * scale],
             aligned_px=list(ali.size), aligned_um_per_px=sw / ali.size[0],
+            crop_um_per_px=cupp.get(base, sw / ali.size[0]),
             spot_um=sizes, shots=sorted({s["shots"] for s in spots}),
             fluence=sorted({s["fluence"] for s in spots}),
             reprate=sorted({s["reprate"] for s in spots}),
@@ -148,7 +159,8 @@ def build_grain_table(force=False):
     """Reproduce the pipeline's filtered grain list and per-grain metadata.
 
     Returns a dict with: paths (list[str] relative to CROPS), mount, region, spot,
-    standard (bool), spot_um, upp (aligned um/px), excluded (list of dicts), Xn
+    standard (bool), spot_um, upp (um/px of the SEM crop), grid_upp (um/px of the
+    optical-mosaic grid), excluded (list of dicts), Xn
     (L2-normalised cached DINOv3 embeddings), feats (N x 9 classical descriptors).
     Cached to output/cache/grains.npz.
     """
@@ -156,7 +168,21 @@ def build_grain_table(force=False):
     out = CACHE / "grains.npz"
     if out.exists() and not force:
         z = np.load(out, allow_pickle=True)
-        return {k: z[k] for k in z.files}
+        res = {k: z[k] for k in z.files}
+        # Regions are metadata, not image content: always take them from regions.csv, so
+        # that reassigning a mount does not require rebuilding the grain table.
+        regions = load_regions()
+        res["region"] = np.array([regions[m] for m in res["mount"]])
+        mi_path = CACHE / "mount_info.json"
+        if not mi_path.exists():
+            mi_path.write_text(json.dumps(mount_info(), indent=2))
+        else:
+            mi = json.loads(mi_path.read_text())
+            if any(v["region"] != regions[m] for m, v in mi.items()):
+                for m in mi:
+                    mi[m]["region"] = regions[m]
+                mi_path.write_text(json.dumps(mi, indent=2))
+        return res
 
     import cluster_zircons as cz
     from skimage import measure
@@ -172,7 +198,7 @@ def build_grain_table(force=False):
         if cz.crop_is_empty(p):
             excl.append((base, p.stem, "empty_black", np.nan, np.nan)); continue
         iso, frac = cz.isolate_pointed_grain(p, dark=False)
-        upp = minfo[base]["aligned_um_per_px"]
+        upp = minfo[base]["crop_um_per_px"]
         if frac < cz.MIN_GRAIN_FRAC:
             a = float(np.asarray(iso).any(2).sum())
             excl.append((base, p.stem, "no_central_grain", frac,
@@ -212,7 +238,8 @@ def build_grain_table(force=False):
     res = dict(paths=np.array([str(p.relative_to(CROPS)) for p in keep]), mount=mount,
                region=np.array([regions[m] for m in mount]), spot=spot, standard=std,
                spot_um=spot_um, stage_x=sx, stage_y=sy,
-               upp=np.array([minfo[m]["aligned_um_per_px"] for m in mount]),
+               upp=np.array([minfo[m]["crop_um_per_px"] for m in mount]),
+               grid_upp=np.array([minfo[m]["aligned_um_per_px"] for m in mount]),
                emb=emb, Xn=Xn, feats=np.array(feats, float),
                excluded=np.array(excl, dtype=object),
                n_crops=len(all_paths))
@@ -291,6 +318,9 @@ def table2_metrics(lab, F, groups=None):
                desc_auc=cv_auc(allc, StratifiedKFold(5, shuffle=True, random_state=0)),
                shape_only_auc=cv_auc(shape_only, StratifiedKFold(5, shuffle=True, random_state=0)))
     if g is not None and len(set(g)) > 1:
-        res["desc_auc_lomo"] = cv_auc(allc, LeaveOneGroupOut(), g)
+        # LOMO is undefined when leaving out a mount leaves a single cluster to train on
+        # (e.g. two mounts that each fall almost wholly in one cluster).
+        if all(len(set(y[g != m])) == 2 for m in set(g)):
+            res["desc_auc_lomo"] = cv_auc(allc, LeaveOneGroupOut(), g)
         res["n_mounts"] = int(len(set(g)))
     return res

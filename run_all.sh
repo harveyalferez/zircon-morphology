@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Zircon SEM morphology pipeline.
 #   1. align_by_points.py         SEM -> mosaic pixel grid   (reads alignment.csv)
-#   2. extract_zircon_images.py   crop every marked zircon (SEM from aligned tiffs)
+#   2. extract_zircon_images.py   crop every marked zircon (SEM resampled from the raw
+#                                 SEM at a common 2.5 um/px; optical from the mosaic)
 #   3. cluster_zircons.py         DINOv3 + KMeans, global clusters
 #   4. cluster_zircons.py --per-sample / --per-region   clusters per sample and per region
 #   5. make_report.py             PDF report of the per-region clusters
@@ -24,7 +25,7 @@ step1() {
 step2() {
     echo "########## 2/5  extract crops ##########"
     rm -rf image_per_marked_zircon image_per_marked_zircon_mosaic  # also drops stale embed cache
-    python3 extract_zircon_images.py                               # system python3 = PIL only
+    "$CV" extract_zircon_images.py                                 # native SEM crops, 2.5 um/px
 }
 
 step3() {

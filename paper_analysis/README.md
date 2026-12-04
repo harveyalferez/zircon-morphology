@@ -14,7 +14,7 @@ through its `paths.py`, and write only to their own output folder.
    DINOv3 ViT-S/16 weights, which Meta distributes under the DINOv3 License after an
    access request.
 2. The dataset (SEM images, optical mosaics with `.Align` files, `.scancsv` spot lists),
-   archived at [doi:10.5281/zenodo.24833254](https://doi.org/10.5281/zenodo.24833254),
+   archived at [doi:10.5281/zenodo.24843293](https://doi.org/10.5281/zenodo.24843293),
    unzipped in the repository root so that its files are in the folders named in
    `paths.py` (see the main README).
 3. The tool's pipeline run once, so that the aligned SEM images, the crops and the
@@ -41,7 +41,7 @@ or step by step:
 |------|--------|--------------------------|
 | 1 | `cluster_statistics.py` | `cache/stats_results.json`: all grains retained by the tool (reference zircons, filters, null models, stability) |
 | 2 | `cluster_statistics.py --primary` | `cache/primary_results.json`: the same for the analysis set |
-| 3 | `embed_variants.py` (GPU) | `cache/emb_*.npz`: resolution variants (6.06 and 2.5 um/px), DINOv2, CLIP, ResNet-50 |
+| 3 | `embed_variants.py` (GPU) | `cache/emb_*.npz`: the tool's 2.5 um/px crops downsampled to 6.06 um/px, the quick-look mosaic-grid crops, DINOv2, CLIP, ResNet-50 |
 | 4 | `compare_variants.py` | `cache/variants_results.json` |
 | 5 | `texture_controls.py` | `cache/texture_controls.json`, `cache/texture_measures.npz` |
 | 6 | `registration_error.py` | `cache/registration_results.json` |

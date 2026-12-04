@@ -73,16 +73,18 @@ def mount_table(r, mi):
   unknown (detrital) grains / reference zircons (FC-1, Sri Lanka, R33). Spot: laser spot
   diameter recorded in the spot list. Mosaic: pixel size of the Chromium optical mosaic.
   SEM image: size of the stitched BSE image and its field of view (FOV). SEM px: native
-  BSE pixel size, from the mosaic pixel size and the fitted similarity scale. Crop grid:
-  pixel size of the warped SEM image from which crops are cut (the mosaic grid, capped at
-  12{,}288\,px per side). Grains: unknown grains retained after the quality filters.
+  BSE pixel size, from the mosaic pixel size and the fitted similarity scale. The tool's
+  crops are resampled from the native BSE image at a common 2.5\,$\mu$m/px for every mount.
+  Mosaic grid: pixel size of the BSE image warped into the mosaic grid (capped at
+  12{,}288\,px per side), from which the quick-look crops of the sensitivity analysis are
+  cut. Grains: unknown grains retained after the quality filters.
   Region: AF Southern Africa, ME Middle East, NA North America, SA South America.}
   \label{tab:mounts}
   \scriptsize
   \setlength{\tabcolsep}{2.6pt}
   \begin{tabular}{llrrrrrrrr}
     \toprule
-    Mount & Reg. & Spots & Spot & Mosaic & SEM image & FOV & SEM px & Crop grid & Grains \\
+    Mount & Reg. & Spots & Spot & Mosaic & SEM image & FOV & SEM px & Mosaic grid & Grains \\
      & & unk./std. & ($\mu$m) & ($\mu$m/px) & (px) & (mm) & ($\mu$m/px) & ($\mu$m/px) & \\
     \midrule
 """ + body + r"""
@@ -199,10 +201,10 @@ def tab_sensitivity(VR, main=True):
     variants = [("dinov3|all", "(1) All grains"),
                 ("dinov3|unknowns", f"(2) Unknowns, {CNT['mounts']} mounts"),
                 ("dinov3|unknowns_no_Z1401", "(3) Analysis set"),
-                ("dinov3|unknowns_fine_grid", "(4) Unknowns, fine grid"),
-                ("grid606|unknowns_no_Z1401", "(5) (3) at 6.06\\,$\\mu$m/px"),
-                ("native250|unknowns_no_Z1401", "(6) (3), native SEM"),
-                ("native250|unknowns", "(7) (2), native SEM")]
+                ("grid606|unknowns_no_Z1401", "(4) (3) at 6.06\\,$\\mu$m/px"),
+                ("mosaicgrid|unknowns_no_Z1401", "(5) (3), mosaic-grid crops"),
+                ("mosaicgrid|unknowns", "(6) (2), mosaic-grid crops"),
+                ("mosaicgrid|unknowns_fine_grid", "(7) (6), fine-grid mounts")]
     if main:
         rows = []
         for key, lab in variants:
@@ -216,13 +218,14 @@ def tab_sensitivity(VR, main=True):
   \centering
   \caption{Sensitivity of the clustering to reference zircons, crop window and image
   resolution. (1) all """ + str(CNT["all"]) + r""" grains retained by the tool, including reference zircons; (2) unknown grains of all """ + str(CNT["mounts"]) + r""" mounts; (3) analysis set (unknown grains, """ + str(CNT["as_mounts"]) + r"""
-  mounts with 15\,$\mu$m spots); (4) unknown grains of the """ + str(CNT["fine"]) + r""" mounts with a crop grid
-  $\le$""" + f"{CNT['fine_max']:.2f}" + r"""\,$\mu$m/px; (5) analysis set with every isolated grain downsampled to
-  6.06\,$\mu$m/px; (6) analysis set re-cut from the native BSE images at 2.5\,$\mu$m/px;
-  (7) as (2), re-cut from the native BSE images at 2.5\,$\mu$m/px with a 210\,$\mu$m window
-  for every mount. Columns refer to all regions pooled, except Size AUC, given per region
+  mounts with 15\,$\mu$m spots); rows (1)--(3) use the tool's crops, resampled from the
+  native BSE images at 2.5\,$\mu$m/px; (4) analysis set with every isolated grain
+  downsampled further to 6.06\,$\mu$m/px; (5) analysis set cut from the BSE image warped
+  into each mount's optical-mosaic grid (0.50--6.06\,$\mu$m/px; the quick-look mode);
+  (6) as (2), mosaic-grid crops; (7) as (6), only the """ + str(CNT["fine"]) + r""" mounts with a mosaic grid
+  $\le$""" + f"{CNT['fine_max']:.2f}" + r"""\,$\mu$m/px. Columns refer to all regions pooled, except Size AUC, given per region
   (AF / ME / NA / SA). $V$: Cram\'er's $V$ between cluster and mount. ARI: agreement with
-  the partition of the same grains from the tool's own crops (rows 5--7). Per-region values
+  the partition of the same grains from the 2.5\,$\mu$m/px crops (rows 4--7). Per-region values
   in Supplementary Table~S4.}
   \label{tab:sensitivity}
   \scriptsize
@@ -461,9 +464,9 @@ def supp_texture_controls(TC, PT):
            "b_unknowns": f"Unknowns, {CNT['mounts']} mounts",
            "c_unknowns_plus_pixel_and_mount": "Unknowns; descriptors + pixel sizes + mount identity",
            "d_unknowns_within_mount": "Unknowns; within mount (mount means removed)",
-           "e_unknowns_fine_grid": f"Unknowns, {CNT['fine']} mounts with crop grid $\\le$" + f"{CNT['fine_max']:.2f}" + "\\,$\\mu$m/px",
-           "f_unknowns_native250": "Unknowns; native SEM crops, common 2.5\\,$\\mu$m/px",
-           "g_unknowns_native250_within_mount": "Unknowns; native SEM 2.5\\,$\\mu$m/px, within mount"}
+           "e_unknowns_fine_grid": f"Unknowns, {CNT['fine']} mounts with mosaic grid $\\le$" + f"{CNT['fine_max']:.2f}" + "\\,$\\mu$m/px",
+           "f_unknowns_mosaicgrid": "Unknowns; mosaic-grid crops",
+           "g_unknowns_mosaicgrid_within_mount": "Unknowns; mosaic-grid crops, within mount"}
     rows = [f"{lab[k]} & {v['n']} & {v['texture_mean_emb']:.2f} & {v['texture_mean_desc']:.2f} \\\\"
             for k, v in TC["texture"].items()]
     rows.insert(0, r"\multicolumn{4}{l}{\textit{Analysis set (unknowns, " + str(CNT["as_mounts"]) + r" mounts)}} \\")
@@ -477,11 +480,12 @@ def supp_texture_controls(TC, PT):
     return (r"""\noindent Mean predictability (five-fold cross-validated Spearman $\rho$) of the six
 interior-texture features from the DINOv3 embedding and from the classical
 descriptors, under controls for acquisition. ``Pixel sizes + mount identity'' adds the
-log crop-grid pixel size, the log native SEM pixel size and a one-hot mount indicator to
+log mosaic-grid pixel size, the log native SEM pixel size and a one-hot mount indicator to
 the descriptors; ``within mount'' subtracts each mount's mean from the embedding, the
-descriptors and the texture features before fitting; ``native SEM'' measures both the
-embedding and the texture features on crops re-cut from the raw BSE images at a common
-2.5\,$\mu$m\,px$^{-1}$.
+descriptors and the texture features before fitting. Unless stated otherwise, the
+embedding and the texture features are measured on the tool's crops, resampled from the
+native BSE images at a common 2.5\,$\mu$m\,px$^{-1}$; ``mosaic-grid crops'' measures both on
+the quick-look crops cut from the BSE image warped into each mount's optical-mosaic grid.
 
 \begin{table}[tbp]
   \centering

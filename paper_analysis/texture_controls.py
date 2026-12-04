@@ -9,8 +9,9 @@
 2. Interior-texture predictability (as in Fig. 5) under acquisition controls:
    (a) as in the paper; (b) reference zircons removed; (c) descriptors augmented with
    the mount's pixel sizes and mount identity; (d) within-mount (mount means removed
-   from embedding and features); (e) the 12 fine-grid mounts only; (f) the native250
-   variant, where embedding AND texture are measured on crops with a common 2.5 um/px.
+   from embedding and features); (e) the fine-grid mounts only; (f) the quick-look
+   mosaic-grid crops (embedding AND texture measured on them), and (g) the same within
+   mounts.  (a)-(e) use the tool's native crops at a common 2.5 um/px.
 Writes output/cache/texture_controls.json.  Read-only.
 """
 from __future__ import annotations
@@ -113,8 +114,8 @@ def main():
         print("[texture] optical-mosaic crops (independent segmentation)")
         Dopt, _ = measure_all(r, CROPS_OPT, dark=True, texture=False,
                               upp_of=lambda i, w: 14 * r["spot_um"][i] / w)
-        print("[texture] native250 crops")
-        Dn, Tn = measure_all(r, CACHE / "native250_crops", upp_of=lambda i, w: 2.5)
+        print("[texture] mosaic-grid crops")
+        Dn, Tn = measure_all(r, CACHE / "mosaicgrid_crops", upp_of=lambda i, w: r["grid_upp"][i])
         np.savez(cache, T0=T0, Dopt=Dopt, Dn=Dn, Tn=Tn)
     D0 = r["feats"]
     out = {}
@@ -143,7 +144,7 @@ def main():
                               method="predict_proba")[:, 1]
         row = dict(n=int(okk.sum()), size_auc_optical=round(float(max(a, 1 - a)), 3),
                    desc_auc_optical=round(float(roc_auc_score(yo, p)), 3))
-        if len(set(go)) > 1:
+        if len(set(go)) > 1 and all(len(set(yo[go != m])) == 2 for m in set(go)):
             p = cross_val_predict(model, Xo, yo, cv=LeaveOneGroupOut(), groups=go,
                                   method="predict_proba")[:, 1]
             row["desc_auc_optical_lomo"] = round(float(roc_auc_score(yo, p)), 3)
@@ -151,16 +152,16 @@ def main():
         print(f"  optical {reg:14s} {row}")
 
     # --- 2. texture predictability under controls -------------------------------
-    logg = np.log(r["upp"])
+    logg = np.log(r["grid_upp"])
     logs = np.log([MI[m]["sem_um_per_px"] for m in r["mount"]])
     from sklearn.preprocessing import OneHotEncoder
     oh = OneHotEncoder().fit_transform(r["mount"][:, None]).toarray()
     unk = ~std
     fine = np.isin(r["mount"], FINE)
-    Xn250 = np.full_like(r["Xn"], np.nan)
-    z = np.load(CACHE / "emb_native250.npz")
+    Xmg = np.full_like(r["Xn"], np.nan)
+    z = np.load(CACHE / "emb_mosaicgrid.npz")
     e = z["emb"] / np.linalg.norm(z["emb"], axis=1, keepdims=True)
-    Xn250[z["keep"]] = e
+    Xmg[z["keep"]] = e
     tests = {
         "a_paper_setting": (r["Xn"], D0, T0, None, None, np.ones(len(unk), bool)),
         "b_unknowns": (r["Xn"], D0, T0, None, None, unk),
@@ -168,8 +169,8 @@ def main():
                                             np.column_stack([logg, logs, oh]), None, unk),
         "d_unknowns_within_mount": (r["Xn"], D0, T0, None, r["mount"], unk),
         "e_unknowns_fine_grid": (r["Xn"], D0, T0, None, None, unk & fine),
-        "f_unknowns_native250": (Xn250, Dn, Tn, None, None, unk),
-        "g_unknowns_native250_within_mount": (Xn250, Dn, Tn, None, r["mount"], unk),
+        "f_unknowns_mosaicgrid": (Xmg, Dn, Tn, None, None, unk),
+        "g_unknowns_mosaicgrid_within_mount": (Xmg, Dn, Tn, None, r["mount"], unk),
     }
     out["texture"] = {}
     for name, (X, D, T, extra, within, m) in tests.items():
