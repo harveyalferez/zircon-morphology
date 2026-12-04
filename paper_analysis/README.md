@@ -14,7 +14,7 @@ through its `paths.py`, and write only to their own output folder.
    DINOv3 ViT-S/16 weights, which Meta distributes under the DINOv3 License after an
    access request.
 2. The dataset (SEM images, optical mosaics with `.Align` files, `.scancsv` spot lists),
-   archived at [doi:10.5281/zenodo.24722631](https://doi.org/10.5281/zenodo.24722631),
+   archived at [doi:10.5281/zenodo.24833254](https://doi.org/10.5281/zenodo.24833254),
    unzipped in the repository root so that its files are in the folders named in
    `paths.py` (see the main README).
 3. The tool's pipeline run once, so that the aligned SEM images, the crops and the

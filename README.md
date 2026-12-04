@@ -1,7 +1,7 @@
 # zircon-morphology
 
 [![Code DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24722162.svg)](https://doi.org/10.5281/zenodo.24722162)
-[![Data DOI](https://img.shields.io/badge/data%20DOI-10.5281%2Fzenodo.24722631-blue)](https://doi.org/10.5281/zenodo.24722631)
+[![Data DOI](https://img.shields.io/badge/data%20DOI-10.5281%2Fzenodo.24833254-blue)](https://doi.org/10.5281/zenodo.24833254)
 
 **Authors:** Germán H. Alférez (harveya@southern.edu) and Lance Pompe
 
@@ -16,7 +16,7 @@ electron (BSE) images from a scanning electron microscope.
 
 **Dataset:** the BSE images, optical mosaics and laser-ablation spot lists of the 17 mounts
 used in the paper are on Zenodo (CC BY 4.0):
-[https://doi.org/10.5281/zenodo.24722631](https://doi.org/10.5281/zenodo.24722631).
+[https://doi.org/10.5281/zenodo.24833254](https://doi.org/10.5281/zenodo.24833254).
 See [Data](#data) for how to download and unpack them.
 
 ## Video demonstration
@@ -43,7 +43,7 @@ A 7-minute screen recording (no audio) demonstrates the tool:
 
 The image data are **not** in this repository; only the pipeline code, `alignment.csv`
 and `regions.csv` are. The data of the 17 mounts are archived on Zenodo under CC BY 4.0:
-**[doi:10.5281/zenodo.24722631](https://doi.org/10.5281/zenodo.24722631)**. Download the
+**[doi:10.5281/zenodo.24833254](https://doi.org/10.5281/zenodo.24833254)**. Download the
 ZIP archives into the root of this repository and unzip them there; the folder names
 inside the archives are the ones the pipeline expects:
 
@@ -181,4 +181,4 @@ If you use the data, please cite:
 
 > Alférez, G. H., Pompe, L. (2026). *Detrital zircon BSE images, optical mosaics and
 > laser-ablation spot lists of 17 mounts* [Data set]. Zenodo.
-> [https://doi.org/10.5281/zenodo.24722631](https://doi.org/10.5281/zenodo.24722631)
+> [https://doi.org/10.5281/zenodo.24833254](https://doi.org/10.5281/zenodo.24833254)
