@@ -5,8 +5,11 @@
     one 210 um analysis window, with scale bar.
 (b) Distribution of all analyzed grains along the dominant embedding axis (the line
     through the two k-means centroids), per region, with the k=2 boundary.
-(c) Isolated grains sampled at evenly spaced positions along that axis (same 210 um
-    field of view, 50 um scale bar).
+(c) Typical grains at evenly spaced positions along that axis (same 210 um field of view,
+    50 um scale bar).  Among the grains within +-2% of each position, the three shown are
+    those closest to the local 75th, 50th and 25th percentiles of circularity, each near the
+    local median size; one grain per position would not show the trend, because circularity
+    varies at each position about as much as it changes along the axis.
 (d) Median grain size (equivalent diameter) in ten bins along the axis, per region.
 Analysis set as in the paper: unknown grains, 17 mounts with 15 um spots.
 Read-only.
@@ -45,8 +48,8 @@ def axis_projection(X):
 def main():
     r = build_grain_table()
     mask = (~r["standard"].astype(bool)) & (r["mount"] != Z1401)
-    fig = plt.figure(figsize=(7.2, 6.4))
-    gs = fig.add_gridspec(3, 3, height_ratios=[1.25, 0.55, 1.0], hspace=0.42, wspace=0.35)
+    fig = plt.figure(figsize=(7.2, 8.0))
+    gs = fig.add_gridspec(3, 3, height_ratios=[1.25, 1.35, 1.0], hspace=0.38, wspace=0.35)
 
     # (a) mount detail
     ax = fig.add_subplot(gs[0, 0])
@@ -99,24 +102,40 @@ def main():
     allp = np.concatenate([(proj[g][1] - proj[g][1].mean()) / proj[g][1].std() for g in REGIONS])
     order = np.argsort(allp)
     q = np.linspace(0.03, 0.97, 9)
-    picks = [allidx[order[int(x * (len(order) - 1))]] for x in q]
+    CQ = (0.75, 0.50, 0.25)                    # rows: local circularity percentiles
+    n, h = len(order), int(0.02 * len(order))
+    circ_all, lesd_all = r["feats"][:, 3], np.log(r["feats"][:, 0])
+
+    def pick(x, cq):
+        c = int(x * (n - 1))
+        w = allidx[order[max(0, c - h):c + h + 1]]          # grains within +-2% of x
+        cw, lw = circ_all[w], lesd_all[w]
+        iqr = lambda v: np.subtract(*np.nanpercentile(v, [75, 25]))
+        d = (((cw - np.nanquantile(cw, cq)) / iqr(cw)) ** 2
+             + ((lw - np.nanmedian(lw)) / iqr(lw)) ** 2)
+        return w[np.nanargmin(d)]
+
     axc = fig.add_subplot(gs[1, :])
-    T = 160
-    strip = np.full((T, 9 * (T + 6) - 6, 3), 255, np.uint8)
-    for k, gi in enumerate(picks):
-        im, _ = cz.isolate_pointed_grain(CROPS / str(r["paths"][gi]))
-        strip[:, k * (T + 6):k * (T + 6) + T] = np.asarray(im.convert("RGB").resize((T, T)))
+    T, G = 160, 6
+    strip = np.full((3 * T + 2 * G, 9 * (T + G) - G, 3), 255, np.uint8)
+    for row, cq in enumerate(CQ):
+        for k, x in enumerate(q):
+            im, _ = cz.isolate_pointed_grain(CROPS / str(r["paths"][pick(x, cq)]))
+            y0, x0 = row * (T + G), k * (T + G)
+            strip[y0:y0 + T, x0:x0 + T] = np.asarray(im.convert("RGB").resize((T, T)))
     L = T * 50 / 210
-    x1 = strip.shape[1] - 10
-    strip[T - 14:T - 8, int(x1 - L):x1] = 255
+    x1, yb = strip.shape[1] - 10, strip.shape[0]
+    strip[yb - 14:yb - 8, int(x1 - L):x1] = 255
     axc.imshow(strip)
-    axc.text(x1 - L / 2, T - 20, "50 µm", color="white", ha="center", fontsize=6.5)
-    axc.set_xticks([(T + 6) * k + T / 2 for k in range(9)])
+    axc.text(x1 - L / 2, yb - 20, "50 µm", color="white", ha="center", fontsize=6.5)
+    axc.set_xticks([(T + G) * k + T / 2 for k in range(9)])
     axc.set_xticklabels([f"{int(x * 100)}%" for x in q], fontsize=6.5)
-    axc.set_yticks([])
+    axc.set_yticks([(T + G) * i + T / 2 for i in range(3)])
+    axc.set_yticklabels(["rounder", "typical", "less round"], fontsize=6.5)
+    axc.tick_params(length=0)
     for s in axc.spines.values():
         s.set_visible(False)
-    axc.set_title("(c) Grains at percentiles of the axis (all regions; every tile 210 µm wide)",
+    axc.set_title("(c) Typical grains along the axis (all regions; every tile 210 µm wide)",
                   fontsize=8, loc="left")
 
     # (d) size along the axis

@@ -9,7 +9,7 @@ authors:
     given-names: "Lance"
     affiliation: "Geoscience Research Institute; Department of Earth and Biological Sciences, Loma Linda University"
 license: MIT
-version: "1.0.0"
+version: "1.1.0"
 doi: "10.5281/zenodo.24722162"
 repository-code: "https://github.com/harveyalferez/zircon-morphology"
 references:

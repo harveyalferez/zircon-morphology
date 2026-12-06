@@ -557,6 +557,123 @@ selects the analyzed grain in a 210\,$\mu$m crop.
 """)
 
 
+SF_MODELS = [("dinov3", "DINOv3 ViT-S/16", "self-sup."),
+             ("dinov2_s", "DINOv2 ViT-S/14", "self-sup."),
+             ("deit_s", "DeiT-S/16", "supervised"),
+             ("clip_b16", "CLIP ViT-B/16", "image--text"),
+             ("resnet50", "ResNet-50", "supervised"),
+             ("desc", "Descriptors (7)", "hand-crafted")]
+
+
+def _ci(c):
+    if c is None:
+        return ""
+    s = lambda x: f"$-${abs(x):.2f}" if round(x, 2) < 0 else f"+{abs(round(x, 2)):.2f}"
+    return f" ({s(c[0])}, {s(c[1])})"
+
+
+def _sf_cells(SF, key, mode, tw_ci):
+    """Texture, shape, shape-twin cells (value and DINOv3-lead interval) of one row."""
+    k = f"{key}|{mode}"
+    cells = []
+    for t in ("texture", "shape"):
+        v = SF[t].get(k if key != "desc" else "desc|orig")
+        if v is None:
+            cells.append("---"); continue
+        c = v.get("ci_dinov3_minus_this")
+        if isinstance(c, dict):
+            c = c.get(mode)
+        cells.append(f"{v['mean_rho']:.2f}{_ci(c)}")
+    tw = SF["shape_twins_within_mount"]
+    if key == "desc" or k not in tw:
+        cells.append("---")
+    else:
+        v = tw[k]
+        rho, c = (v["rho"], v.get("ci_dinov3_minus_this")) if isinstance(v, dict) else (v, tw_ci.get(k))
+        cells.append(f"{rho:.2f}{_ci(c)}")
+    return cells
+
+
+def tab_sizefree(SF):
+    """Main-text table: size-free comparison on the tool's 2.5 um/px crops."""
+    tw_ci = SF.get("shape_twins_ci_dinov3_minus_this", {})
+    rows = [f"{name} & {kind} & " + " & ".join(_sf_cells(SF, key, "orig", tw_ci)) + r" \\"
+            for key, name, kind in SF_MODELS]
+    return (r"""\begin{table}[tbp]
+  \centering
+  \caption{Size-free comparison of image representations (""" + f"{SF['n']} unknown grains, {SF['n_mounts']}" + r"""
+  mounts; the tool's 2.5\,$\mu$m-per-pixel isolated grains). Texture and shape: mean
+  Spearman $\rho$ between the six interior-texture features, or the five outline-shape
+  descriptors, and their out-of-fold ridge predictions, with log size (and its square) and
+  mount regressed out of the representation and the target and whole mounts held out.
+  Shape twins: within-mount Spearman $\rho$ between embedding distance and texture difference
+  for each grain and its nearest neighbor in descriptor space. In parentheses: 95\% interval
+  of DINOv3's lead over that representation (mount-cluster bootstrap, 1000 resamples).
+  Descriptors (7): the classical descriptors without the two size measures. Full results in
+  Supplementary Table~S6.}
+  \label{tab:sizefree}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llccc}
+    \toprule
+    Representation & Training & Texture & Shape & Shape twins \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+
+
+def supp_sizefree(SF, FU=None):
+    """Supplementary table: both planned input modes, plus the post-hoc native crops."""
+    tw_ci = SF.get("shape_twins_ci_dinov3_minus_this", {})
+    blocks = [("orig", "Tool's 2.5\\,$\\mu$m-per-pixel crops (planned)", SF),
+              ("norm", "Rescaled to fill the frame (planned)", SF)]
+    if FU is not None:
+        blocks.append(("nat", "Cut at each mount's native pixel size, rescaled (post hoc)", FU))
+    rows = []
+    for mode, title, D in blocks:
+        rows.append(r"\multicolumn{6}{l}{\textit{" + title + r"}} \\")
+        ba = D["reference_type"]["balanced_accuracy"]
+        for key, name, kind in SF_MODELS:
+            if key == "desc" and mode != "orig":
+                continue
+            k = f"{key}|{mode}"
+            leak = D["size_leakage_rho"].get(k)
+            b = ba.get(k)
+            bc = None if b is None else b.get("ci_dinov3_minus_this")
+            if isinstance(bc, dict):
+                bc = bc.get(mode)
+            cells = _sf_cells(D, key, mode, tw_ci)
+            rows.append(f"\\quad {name} & {f2(leak)} & " + " & ".join(cells)
+                        + f" & {'---' if b is None else format(b['bacc'], '.2f')}{_ci(bc)} \\\\")
+    return (r"""\begin{table}[p]
+  \centering
+  \caption{Size-free comparison of image representations, all tests (""" + f"{SF['n']} unknown grains, {SF['n_mounts']}" + r"""
+  mounts). Size: Spearman $\rho$ between log equivalent diameter and its out-of-fold
+  prediction from the representation (mount removed); high values mean that size remains
+  readable. Texture, shape and shape twins as in Table~6 of the main text.
+  Ref.\ type: balanced accuracy of FC-1 vs.\ Sri Lanka vs.\ R33 reference zircons
+  (leave-one-mount-out on the """ + str(len(SF["reference_type"]["mounts"])) + r""" mounts that carry all three;
+  """ + str(SF["reference_type"]["n"]) + r""" grains; chance 0.33). In parentheses: 95\% interval of DINOv3's lead,
+  in the same input mode (mount-cluster bootstrap). The last block was computed after
+  the planned results had been seen (Section~\ref{sec:s-sizefree}).}
+  \label{tab:s-sizefree}
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccc}
+    \toprule
+    Representation & Size & Texture & Shape & Shape twins & Ref.\ type \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}}
+\end{table}
+""")
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     r = build_grain_table()
@@ -583,6 +700,12 @@ def main():
     (OUT / "supp_backbones.tex").write_text(tab_backbones(VR, False))
     (OUT / "supp_texture_controls.tex").write_text(supp_texture_controls(TC, PT))
     (OUT / "supp_registration.tex").write_text(supp_registration(RG))
+    if (CACHE / "size_free.json").exists():                 # size_free_comparison.py
+        SF = json.loads((CACHE / "size_free.json").read_text())
+        fu = CACHE / "size_free_followup.json"                # size_free_followup.py (post hoc)
+        FU = json.loads(fu.read_text()) if fu.exists() else None
+        (OUT / "tab_sizefree.tex").write_text(tab_sizefree(SF))
+        (OUT / "supp_sizefree.tex").write_text(supp_sizefree(SF, FU))
     print(f"wrote {len(list(OUT.glob('*.tex')))} tables to {OUT}")
 
 

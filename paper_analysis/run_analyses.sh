@@ -12,6 +12,10 @@ PY="$(cd .. && python3 -c 'import paths; print(paths.PYTHON_ENV)')"     # the to
 "$PY" embed_variants.py
 "$PY" compare_variants.py
 "$PY" texture_controls.py
+"$PY" size_free_comparison.py --embed-only   # embeddings and tests in separate
+"$PY" size_free_comparison.py                # processes (avoids a thread deadlock)
+"$PY" size_free_followup.py --embed-only     # post-hoc native-pixel-size variant
+"$PY" size_free_followup.py
 "$PY" registration_error.py
 "$PY" make_fig_overview.py
 "$PY" make_fig_align.py
