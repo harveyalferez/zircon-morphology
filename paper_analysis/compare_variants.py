@@ -106,7 +106,7 @@ def main():
         Xfull = np.full((len(std), X.shape[1]), np.nan)
         Xfull[keep] = X
         avail = np.zeros(len(std), bool); avail[keep] = True
-        for sname in variant_subsets.get(v, ["all", "unknowns"]):
+        for sname in variant_subsets.get(v, ["all", "unknowns", "unknowns_no_Z1401"]):
             rows = subsets[sname](allrows)
             rows = rows[avail[rows]]
             print(f"[{v}] {sname}")

@@ -101,6 +101,26 @@ The resulting SEM overlays — the **`*__overlay.png` files in
 
 Edit `alignment.csv` before pipeline step 1 if any correspondences change.
 
+### Spot offset
+
+The laser-spot coordinates of the Chromium spot list are mapped to the images
+through the mosaic's `.Align` metadata. In some mounts these coordinates are
+offset from the images by tens of µm (the same shift in the SEM image and in the
+optical mosaic, so the SEM↔mosaic registration does not reveal it), and the spots
+then fall on epoxy or on a neighbouring grain. Such offsets are expected: before each
+laser run the spot list is re-aligned by hand to the live view of the mount, and the
+pre-made mosaics can themselves be slightly offset, so the offset differs from mount to
+mount, even within one tray. Because analysts place spots on
+grains, `align_by_points.py` estimates each mount's offset as the whole-mount
+shift (up to ±90 µm) that places the spots deepest inside grains of the SEM image
+(grains: everything brighter than the black epoxy, `--epoxy-gray`, default 24). The
+offset is applied only if it raises the fraction of spots that fall on a grain by
+at least 3 percentage points (`--offset-min-gain`). It is stored in
+`aligned_sem_points/transforms.json` (`spot_offset_um`, `spot_offset_applied`,
+`spot_on_grain`, `spot_on_grain_at_offset`) and added to every spot by
+`extract_zircon_images.py` (all crop modes, SEM and optical). Disable it with
+`align_by_points.py --no-spot-offset` or `extract_zircon_images.py --no-spot-offset`.
+
 ## Installation
 
 ```bash
@@ -160,8 +180,24 @@ python extract_zircon_images.py --sem-grid mosaic    # quick look on the mosaic 
 ```
 
 `image_per_marked_zircon/crops_info.json` records the mode and each mount's crop
-pixel size and window. Optical crops are always cut from the mosaic at its own
+pixel size, window and applied spot offset. Every selected spot gets its own crop,
+named after its spot label; repeated labels within a mount (reference zircons are
+often all labelled e.g. `FC1`) are numbered `FC1`, `FC1 (2)`, … instead of
+overwriting each other. Optical crops are always cut from the mosaic at its own
 pixel size.
+
+## Clustering
+
+`cluster_zircons.py` isolates the grain under each spot, drops empty crops and
+crops without a central grain (2% frame-fraction filter), and **excludes
+reference-zircon spots** (FC-1, Sri Lanka, R33), recognised by their spot label
+(`--reference-pattern`; `--include-reference` keeps them). All excluded crops are
+listed with the reason in `excluded_crops.csv`. The number of clusters is chosen by
+the cosine silhouette (k = 2…10), which cannot return k = 1; the silhouette is
+therefore compared with that of structureless Gaussian data with the same mean and
+covariance (`--null-samples`, default 10), reported in `summary.json`,
+`per_region_index.json` and the PDF report, with a warning when the observed value
+does not exceed the null (the clusters then partition continuous variation).
 
 ## Paper analyses
 

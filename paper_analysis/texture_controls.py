@@ -130,6 +130,13 @@ def main():
     ok = np.isfinite(Dopt[:, 0]) & np.isfinite(D0[:, 0])
     out["optical_vs_sem_esd_spearman"] = round(float(spearmanr(Dopt[ok, 0], D0[ok, 0]).correlation), 3)
     out["optical_n"] = int(ok.sum())
+    out["optical_per_mount"] = {}
+    for m in sorted(set(r["mount"])):
+        s_ = ok & (r["mount"] == m)
+        if s_.sum() >= 10:
+            out["optical_per_mount"][m] = dict(
+                n=int(s_.sum()), rho=round(float(spearmanr(Dopt[s_, 0], D0[s_, 0]).correlation), 3),
+                median_ratio=round(float(np.median(Dopt[s_, 0] / D0[s_, 0])), 2))
     out["optical"] = {}
     model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000))
     for reg in REGIONS + ["All regions"]:
@@ -179,6 +186,55 @@ def main():
         out["texture"][name] = res
         print(f"  texture {name:36s} n={res['n']} emb={res['texture_mean_emb']} "
               f"desc={res['texture_mean_desc']}")
+    # --- 3. which grains have measurable texture (analysis set) ------------------
+    # The GLCM features need the largest square inscribed in the grain to be at least
+    # 12 x 12 px (half-side >= 6 px, i.e. 30 um at 2.5 um/px); grains without it have
+    # no texture vector and drop out of every texture analysis.
+    from scipy import ndimage
+    from scipy.stats import mannwhitneyu
+    aset = unk & (r["mount"] != "#7 Z1401 BSE0000_stitch")
+    halfpx = np.full(len(unk), np.nan)
+    for i in np.where(aset)[0]:
+        iso, _ = cz.isolate_pointed_grain(CROPS / r["paths"][i], dark=False)
+        dt = ndimage.distance_transform_edt(np.asarray(iso).any(2))
+        halfpx[i] = int(dt.max() / 1.42)
+    has = aset & np.isfinite(T0).all(1)
+    esd = D0[:, 0]
+    q = lambda v: [round(float(x), 1) for x in np.percentile(v, [25, 50, 75])]
+    cov = dict(n_analysis_set=int(aset.sum()), n_texture=int(has.sum()),
+               min_half_px=6, upp=2.5,
+               n_excluded_below_min_patch=int((aset & ~has & (halfpx < 6)).sum()),
+               n_excluded_other=int((aset & ~has & (halfpx >= 6)).sum()),
+               esd_retained_q=q(esd[has]), esd_excluded_q=q(esd[aset & ~has]),
+               esd_max_excluded=round(float(np.nanmax(esd[aset & ~has])), 1),
+               esd_min_retained=round(float(np.nanmin(esd[has])), 1),
+               mwu_p=float(mannwhitneyu(esd[has], esd[aset & ~has]).pvalue),
+               excluded_per_mount={m: [int((aset & ~has & (r["mount"] == m)).sum()),
+                                       int((aset & (r["mount"] == m)).sum())]
+                                   for m in sorted(set(r["mount"][aset]))})
+    # robustness: larger minimum patch, and within grain-size classes
+    rob = {}
+    for h in (6, 8, 10, 12):
+        m = has & (halfpx >= h)
+        rob[f"min_half_{h}px"] = dict(
+            all=predictability(r["Xn"][m], D0[m], T0[m]),
+            within_mount=predictability(r["Xn"][m], D0[m], T0[m], within=r["mount"][m]))
+    t1, t2 = np.percentile(esd[has], [100 / 3, 200 / 3])
+    for name, m in (("size_small", has & (esd < t1)), ("size_medium", has & (esd >= t1) & (esd < t2)),
+                    ("size_large", has & (esd >= t2))):
+        rob[name] = dict(esd_range=[round(float(esd[m].min()), 1), round(float(esd[m].max()), 1)],
+                         all=predictability(r["Xn"][m], D0[m], T0[m]),
+                         within_mount=predictability(r["Xn"][m], D0[m], T0[m], within=r["mount"][m]))
+    for k, v in rob.items():
+        for w in ("all", "within_mount"):
+            v[w].pop("per_feature", None)
+        print(f"  texture robustness {k:14s} n={v['all']['n']:5d} "
+              f"emb={v['all']['texture_mean_emb']:.2f} desc={v['all']['texture_mean_desc']:.2f} | "
+              f"within emb={v['within_mount']['texture_mean_emb']:.2f} "
+              f"desc={v['within_mount']['texture_mean_desc']:.2f}")
+    out["texture_coverage"] = cov
+    out["texture_robustness"] = rob
+    print("  texture coverage", {k: v for k, v in cov.items() if k != "excluded_per_mount"})
     (CACHE / "texture_controls.json").write_text(json.dumps(out, indent=2))
 
 

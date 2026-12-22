@@ -44,7 +44,10 @@ def main():
             "SEM (BSE) images\n\n"
             f"Backbone:  {backbone}\n"
             "Embeddings clustered with KMeans on L2-normalised features;\n"
-            "number of clusters k chosen automatically by silhouette score.\n"
+            "number of clusters k chosen automatically by silhouette score\n"
+            "(k = 1 cannot be returned; each region's silhouette is compared with\n"
+            "that of structureless Gaussian data with the same covariance).\n"
+            "Reference zircons (FC-1, Sri Lanka, R33) are excluded by spot label.\n"
             "Each grain is isolated (background masked) before embedding; the red\n"
             "marker shows the analysed zircon.\n\n"
             f"Regions: {len(regions)}      Grains clustered: {total}\n\n"
@@ -65,6 +68,11 @@ def main():
                 extra.append(f"k={k}")
             if isinstance(sil, (int, float)):
                 extra.append(f"silhouette={sil:.3f}")
+            gmax = m.get("silhouette_gaussian_null_max")
+            if isinstance(gmax, (int, float)):
+                extra.append(f"Gaussian null max={gmax:.3f}"
+                             + ("" if m.get("silhouette_above_gaussian_null")
+                                else " — not above null: continuous variation"))
             if extra:
                 hdr += "   (" + ", ".join(extra) + ")"
             # First page of the region's section: the 2-D cluster map, then the

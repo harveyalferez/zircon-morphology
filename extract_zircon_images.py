@@ -16,6 +16,11 @@ Each crop is centred on the laser spot and spans 14 spot diameters (210 µm for 
                     size is then that of each mount's mosaic and differs between
                     mounts.
 
+Spot positions are the stage coordinates of the Chromium spot list, shifted by the
+mount's spot offset when align_by_points.py found one (stored in transforms.json;
+--no-spot-offset ignores it).  Every selected spot gets its own crop: repeated
+labels are numbered ('FC1', 'FC1 (2)', ...) instead of overwriting each other.
+
 Optical crops are always cut from the mosaic at its own pixel size.  A
 crops_info.json written next to the SEM crops records the mode and each mount's
 crop pixel size and window.
@@ -48,7 +53,7 @@ DEFAULT_UM_PER_PX = 2.5            # common SEM crop pixel size in native mode (
 OVERSAMPLE = 4                     # native mode: sample 4x finer, then box-average
 
 # Every marked zircon in the .scancsv is cropped — standards (FC / R33 / SL) and
-# unknowns alike; nothing is filtered out.
+# unknowns alike; reference zircons are excluded later, by cluster_zircons.py.
 
 # Each crop's half-width (µm) is this multiple of the spot's ablation diameter,
 # so the laser pit always occupies the same fraction of the image regardless of
@@ -115,6 +120,58 @@ def safe_filename(name):
     return name.replace('/', '_').replace('\\', '_').replace(':', '_')
 
 
+def assign_crop_stems(spots):
+    """Give every spot a unique crop file stem (in place) and return the spots.
+
+    The stem is the spot label made file-safe.  Chromium spot lists may repeat a
+    label within a mount (reference zircons are often all called e.g. 'FC1'); the
+    first occurrence keeps the plain label and later ones get ' (2)', ' (3)', ...,
+    so that no crop overwrites another."""
+    seen = {}
+    for s in spots:
+        base = safe_filename(s['name'])
+        k = seen.get(base, 0) + 1
+        seen[base] = k
+        s['stem'] = base if k == 1 else f"{base} ({k})"
+    return spots
+
+
+def load_spot_offsets():
+    """base -> (dx, dy) stage-um offset to add to every spot of that mount.
+
+    Estimated by align_by_points.py (see estimate_spot_offset there) and stored in
+    transforms.json; (0, 0) where no offset was applied or none is recorded."""
+    path = os.path.join(aligned_sem_dir, 'transforms.json')
+    if not os.path.exists(path):
+        return {}
+    out = {}
+    for b, v in json.load(open(path)).items():
+        o = v.get('spot_offset_um') if v.get('spot_offset_applied') else None
+        out[b] = (float(o[0]), float(o[1])) if o else (0.0, 0.0)
+    return out
+
+
+def apply_spot_offset(spots, offset):
+    """Shift every spot (in place) by offset = (dx, dy) in stage um; keeps the
+    recorded position in 'x_raw', 'y_raw'."""
+    dx, dy = offset
+    for s in spots:
+        s.setdefault('x_raw', s['x']); s.setdefault('y_raw', s['y'])
+        s['x'] = s['x_raw'] + dx
+        s['y'] = s['y_raw'] + dy
+    return spots
+
+
+def load_spots(base, scancsv_path, use_offset=True, offsets=None):
+    """The mount's selected spots with unique crop stems and, unless use_offset is
+    False, the mount's spot offset applied."""
+    spots = assign_crop_stems(parse_scancsv(scancsv_path))
+    if use_offset:
+        offsets = load_spot_offsets() if offsets is None else offsets
+        apply_spot_offset(spots, offsets.get(base, (0.0, 0.0)))
+    return spots
+
+
 def find_aligned_sem_for_base(base):
     """Return (mosaic_align_path, aligned_tiff_path) for a mount's base name.
 
@@ -163,7 +220,7 @@ def extract_sem_crops(spots, mosaic_align_path, aligned_tiff_path, sample_label,
             skipped.append(spot['name']); continue
 
         crop = img.crop((left, top, right, bottom))
-        crop.save(os.path.join(out, f"{safe_filename(spot['name'])}.png"))
+        crop.save(os.path.join(out, f"{spot['stem']}.png"))
         saved += 1
     print(f"    Saved {saved} SEM crops → {out}")
     if skipped:
@@ -228,7 +285,7 @@ def extract_native_sem_crops(spots, base, matrix, um_per_px, out_root):
         v = ndimage.map_coordinates(sem, [S[1], S[0]], order=1, cval=0.0).reshape(n, n)
         v = v.reshape(N, OVERSAMPLE, N, OVERSAMPLE).mean(axis=(1, 3))
         im = Image.fromarray(np.clip(np.rint(v), 0, 255).astype(np.uint8)).convert('RGB')
-        im.save(os.path.join(out, f"{safe_filename(spot['name'])}.png"))
+        im.save(os.path.join(out, f"{spot['stem']}.png"))
         windows.add(window)
     print(f"    Saved {len(spots)} SEM crops → {out}")
     return dict(um_per_px=um_per_px, native_sem_um_per_px=round(sem_upp, 4),
@@ -272,7 +329,7 @@ def extract_optical_crops(spots, align_path, bmp_path, sample_label):
         if right <= left or bottom <= top:
             skipped.append(spot['name']); continue
         crop = img.crop((left, top, right, bottom))
-        crop.save(os.path.join(out, f"{safe_filename(spot['name'])}.png"))
+        crop.save(os.path.join(out, f"{spot['stem']}.png"))
         saved += 1
     print(f"    Saved {saved} optical crops → {out}")
     if skipped:
@@ -282,12 +339,18 @@ def extract_optical_crops(spots, align_path, bmp_path, sample_label):
 # ---------------------------------------------------------------------------
 # Main: SEM crops + optical mosaic crops, one folder per sample
 # ---------------------------------------------------------------------------
-def process_sample(base, scancsv_path, modality, sem_grid, um_per_px, out_root, transforms):
+def process_sample(base, scancsv_path, modality, sem_grid, um_per_px, out_root, transforms,
+                   offsets=None):
     """Crop one mount; returns the mount's crop info, or None if it was skipped."""
-    spots = parse_scancsv(scancsv_path)     # ALL marked zircons
+    offset = (offsets or {}).get(base, (0.0, 0.0))
+    spots = assign_crop_stems(parse_scancsv(scancsv_path))     # ALL marked zircons
+    apply_spot_offset(spots, offset)
     print(f"\n=== {base} ===")
     if not spots:
         print("  [SKIP] No selected spots."); return None
+    if offset != (0.0, 0.0):
+        print(f"  spot offset applied: dx={offset[0]:+.1f} µm, dy={offset[1]:+.1f} µm "
+              f"(align_by_points.py)")
 
     if modality == 'optical':
         align_path, img_path = find_mosaic_for_base(base)
@@ -301,22 +364,28 @@ def process_sample(base, scancsv_path, modality, sem_grid, um_per_px, out_root, 
         if align_path is None:
             print(f"  [SKIP] No aligned SEM .tiff + .Align for '{base}'."); return None
         print(f"  {len(spots)} marked zircons")
-        return extract_sem_crops(spots, align_path, img_path, base, out_root)
+        info = extract_sem_crops(spots, align_path, img_path, base, out_root)
+        info['spot_offset_um'] = list(offset)
+        return info
     have = (base in transforms and find_raw_sem_for_base(base)
             and os.path.exists(os.path.join(mosaic_dir, base + '.Align'))
             and os.path.exists(os.path.join(mosaic_dir, base + '.bmp')))
     if not have:
         print(f"  [SKIP] No raw SEM, transform, mosaic .bmp or .Align for '{base}'."); return None
     print(f"  {len(spots)} marked zircons")
-    return extract_native_sem_crops(spots, base, transforms[base], um_per_px, out_root)
+    info = extract_native_sem_crops(spots, base, transforms[base], um_per_px, out_root)
+    info['spot_offset_um'] = list(offset)
+    return info
 
 
-def run_modality(samples, modality, dest, sem_grid='native', um_per_px=DEFAULT_UM_PER_PX):
+def run_modality(samples, modality, dest, sem_grid='native', um_per_px=DEFAULT_UM_PER_PX,
+                 use_offset=True):
     os.makedirs(dest, exist_ok=True)
     transforms = load_transforms() if modality == 'sem' and sem_grid == 'native' else {}
+    offsets = load_spot_offsets() if use_offset else {}
     info = {}
     for b, p in samples:
-        r = process_sample(b, p, modality, sem_grid, um_per_px, dest, transforms)
+        r = process_sample(b, p, modality, sem_grid, um_per_px, dest, transforms, offsets)
         if r is not None:
             info[b] = r
     skipped = [b for b, _ in samples if b not in info]
@@ -344,17 +413,20 @@ def main():
     ap.add_argument('--sem-out', default=str(output_dir),
                     help='output folder of the SEM crops (default image_per_marked_zircon/)')
     ap.add_argument('--sem-only', action='store_true', help='skip the optical crops')
+    ap.add_argument('--no-spot-offset', action='store_true',
+                    help='ignore the per-mount spot offsets estimated by align_by_points.py')
     args = ap.parse_args()
+    use_offset = not args.no_spot_offset
 
     samples = list_scancsvs(data_dir)      # (base, scancsv_path) per physical mount
     mode = (f"native SEM, {args.um_per_px:g} µm/px" if args.sem_grid == 'native'
             else "SEM on the optical-mosaic grid (quick look)")
     print("\n" + "=" * 60 + f"\nSEM crops ({mode})  →  {args.sem_out}/\n" + "=" * 60)
-    run_modality(samples, 'sem', args.sem_out, args.sem_grid, args.um_per_px)
+    run_modality(samples, 'sem', args.sem_out, args.sem_grid, args.um_per_px, use_offset)
     if not args.sem_only:
         print("\n" + "=" * 60 + "\nOPTICAL mosaic crops  →  image_per_marked_zircon_mosaic/\n"
               + "=" * 60)
-        run_modality(samples, 'optical', mosaic_output_dir)
+        run_modality(samples, 'optical', mosaic_output_dir, use_offset=use_offset)
     print("\nAll done.")
 
 

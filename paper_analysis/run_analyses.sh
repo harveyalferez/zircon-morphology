@@ -17,6 +17,9 @@ PY="$(cd .. && python3 -c 'import paths; print(paths.PYTHON_ENV)')"     # the to
 "$PY" size_free_followup.py --embed-only     # post-hoc native-pixel-size variant
 "$PY" size_free_followup.py
 "$PY" registration_error.py
+"$PY" spot_offset_check.py           # spot-to-image offsets before/after correction
+"$PY" registration_inspection.py     # visual check sheets (verdicts filled in by hand)
+"$PY" registration_inspection.py --summarize  # tally the recorded verdicts
 "$PY" make_fig_overview.py
 "$PY" make_fig_align.py
 "$PY" make_fig_clusters.py

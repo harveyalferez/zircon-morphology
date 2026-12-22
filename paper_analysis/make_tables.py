@@ -33,7 +33,7 @@ GEOLOGY = {
     "#7 Z1401": ("Shale", "Marine", "Mancos Gp", "Cretaceous"),
     "#2 Z1003": ("Sandstone", "Eolian", "Entrada Fm", "Jurassic"),
     "#1 Z1206": ("Sandstone", "Eolian", "Navajo Fm (Carmel)", "Jurassic"),
-    "#3 WY04": ("Sandstone", "Fluvial", "Luribay Fm", "Paleogene"),
+    "#3 BO04": ("Sandstone", "Fluvial", "Luribay Fm", "Paleogene"),
     "#3 Z0701": ("Sandstone", "Eolian", "Navajo Fm (Navajo)", "Jurassic"),
     "#4 Z0814": ("Sandstone", "Eolian", "Navajo Fm (giant pipe)", "Jurassic"),
     "#5 B23.03D": ("Sandstone", "Lacustrine", "El Molino Fm", "Cretaceous"),
@@ -280,15 +280,15 @@ def tab_backbones(VR, main=True):
     if main:
         rows = []
         for key, name, kind in BACKBONES:
-            v = VR[f"{key}|unknowns"]
+            v = VR[f"{key}|unknowns_no_Z1401"]
             sz = "/".join(f2(v[g]["size_auc"]) for g in REGIONS)
             vv = "/".join(f2(v[g].get("cramers_v_mount")) for g in ("Southern Africa", "North America", "South America"))
             ari = "---" if key == "dinov3" else f2(v["All regions"].get("ari_vs_ref"))
             rows.append(f"{name} & {kind} & {sz} & {vv} & {v['All regions']['sil']:.2f} & {ari} \\\\")
         return (r"""\begin{table}[tbp]
   \centering
-  \caption{Comparison of image representations on the unknown grains of the """ + str(CNT["mounts"]) + r""" mounts
-  ($k=2$ per region). Size AUC per region (AF / ME / NA / SA). $V$: Cram\'er's $V$ between
+  \caption{Comparison of image representations on the analysis set (unknown grains of the """ + str(CNT["as_mounts"]) + r""" mounts
+  with 15\,$\mu$m spots; $k=2$ per region). Size AUC per region (AF / ME / NA / SA). $V$: Cram\'er's $V$ between
   cluster and mount (AF / NA / SA; the Middle East has one mount). Sil.: cosine silhouette
   of the pooled $k=2$ partition (for the descriptors: standardized, then L2-normalized
   like the embeddings). Training: self-supervised on images, image--text contrastive, supervised
@@ -308,7 +308,7 @@ def tab_backbones(VR, main=True):
 """)
     rows = []
     for key, name, kind in BACKBONES:
-        v = VR[f"{key}|unknowns"]
+        v = VR[f"{key}|unknowns_no_Z1401"]
         rows.append(r"\multicolumn{9}{l}{\textit{" + name + r"}} \\")
         for g in REGS:
             a = v[g]
@@ -318,7 +318,7 @@ def tab_backbones(VR, main=True):
                         f"{'---' if key == 'dinov3' else f2(a.get('ari_vs_ref'))} \\\\")
     return (r"""\begin{table}[p]
   \centering
-  \caption{Comparison of image representations, per region (unknown grains, """ + str(CNT["mounts"]) + r""" mounts).
+  \caption{Comparison of image representations, per region (analysis set: unknown grains, """ + str(CNT["as_mounts"]) + r""" mounts).
   $k$: silhouette-selected number of clusters; all other columns refer to the $k=2$
   partition. ARI: agreement with the DINOv3 partition of the same region.}
   \label{tab:s-backbones}
@@ -363,8 +363,8 @@ is given in \cref{tab:s-geology}.
   \centering
   \caption{Per-mount acquisition settings, filtering and cluster shares. Fluence
   (J\,cm$^{-2}$), repetition rate (Hz) and shots: ablation settings recorded in the
-  \texttt{.scancsv} file. Spots: selected spots. Crops: crops written (one per distinct
-  spot label). Empty / No grain: crops removed by the empty-crop and the 2\% frame-fraction
+  \texttt{.scancsv} file. Spots: selected spots. Crops: crops written (one per selected
+  spot). Empty / No grain: crops removed by the empty-crop and the 2\% frame-fraction
   filters. $D_{\min}$: smallest equivalent diameter that passes the frame-fraction filter.
   Std.\ / Unk.: retained reference-zircon and unknown grains. Large (\%): share of the
   mount's analysis-set grains in the larger-grain cluster of its region.}
@@ -512,49 +512,229 @@ interior-texture difference at Spearman $\rho=""" + f"{PT['shape_twin']['rho_emb
 reflected-light mosaic crop with the tool's optical isolation mode, to obtain descriptors
 from an independent mask. This segmentation is not reliable on these mosaics (Spearman
 $\rho=""" + f"{TC['optical_vs_sem_esd_spearman']:.2f}" + r"""$ between optical and BSE equivalent
-diameters over """ + str(TC["optical_n"]) + r""" grains), so it could not be used.
-""")
+diameters over """ + str(TC["optical_n"]) + r""" grains; per mount """ + _rng([v["rho"] for v in TC["optical_per_mount"].values()]) +
+            r"""), so it could not be used. The optical equivalent diameters were a median of """ +
+            _rng([v["median_ratio"] for v in TC["optical_per_mount"].values()], 1) + r""" times the BSE ones:
+in reflected light many grains differ little in brightness from the epoxy, and the optical
+threshold merges the grain with its surroundings or with neighbouring grains (Fig.~\ref{fig:s-regcheck},
+yellow outlines). The BSE grains themselves lie on their optical counterparts (Section~\ref{sec:s-registration}).
+""" + texture_coverage_text(TC))
 
 
-def supp_registration(RG):
-    order = sorted([m for m in RG if not m.startswith("_")],
-                   key=lambda m: (REGIONS.index(RG[m]["region"]), m))
-    rows = [f"{tex_esc(short(m))} & {REG_ABBR[RG[m]['region']]} & {RG[m]['um_per_px']:.2f} & "
-            f"{RG[m]['n_checked']} & {RG[m]['n_reliable']} & {f2(RG[m]['median_um'], 1)} & "
-            f"{f2(RG[m]['p90_um'], 1)} \\\\" for m in order]
-    p = RG["_pooled"]
-    return (r"""\noindent Registration error was measured at independent check points: up to 60
-unknown-grain spots per mount located more than 300\,$\mu$m from both manual control
-grains. At each, the gradient-magnitude (grain-outline) image of a 300\,$\mu$m window of the
-warped BSE image was matched to the optical mosaic by normalized cross-correlation over
-shifts of up to $\pm$60\,$\mu$m; the shift at the correlation peak is the local
-misregistration. Raw intensities cannot be compared across the two modalities, so
-outlines are used; check points with a peak correlation below 0.3, or with the peak at the
-search limit, were discarded as unreliable. Over all mounts, """ + str(p["n"]) +
-            r""" check points were reliable, with a median misregistration of """ +
-            f"{p['median_um']:.1f}" + r"""\,$\mu$m and a 90th percentile of """ +
-            f"{p['p90_um']:.1f}" + r"""\,$\mu$m; """ + f"{p['pct_below_38um']:.1f}" +
-            r"""\% were below 38\,$\mu$m, the radius of the central window in which the tool
-selects the analyzed grain in a 210\,$\mu$m crop.
+def _rng(v, nd=2):
+    v = sorted(v)
+    f = (lambda x: f"${x:+.{nd}f}$".replace("+", "") if x >= 0 else f"$-{abs(x):.{nd}f}$") if nd == 2 else (lambda x: f"{x:.{nd}f}")
+    return f"{f(v[0])} to {f(v[-1])}"
+
+
+def texture_coverage_text(TC):
+    c, rb = TC["texture_coverage"], TC["texture_robustness"]
+    q, e = c["esd_retained_q"], c["esd_excluded_q"]
+    rows = []
+    lab = {"min_half_6px": "$\\ge$12$\\times$12\\,px (30\\,$\\mu$m; as used)",
+           "min_half_8px": "$\\ge$16$\\times$16\\,px (40\\,$\\mu$m)",
+           "min_half_10px": "$\\ge$20$\\times$20\\,px (50\\,$\\mu$m)",
+           "min_half_12px": "$\\ge$24$\\times$24\\,px (60\\,$\\mu$m)"}
+    for k, v in rb.items():
+        name = lab.get(k) or (k.replace("size_", "").capitalize() + f" grains ({v['esd_range'][0]:.0f}--{v['esd_range'][1]:.0f}\\,$\\mu$m)")
+        if k == "size_small":
+            rows.append(r"\multicolumn{6}{l}{\textit{Size terciles of the retained grains (minimum patch as used)}} \\")
+        a, w = v["all"], v["within_mount"]
+        rows.append(f"\\quad {name} & {a['n']} & {a['texture_mean_emb']:.2f} & {a['texture_mean_desc']:.2f} & "
+                    f"{w['texture_mean_emb']:.2f} & {w['texture_mean_desc']:.2f} \\\\")
+    rows.insert(0, r"\multicolumn{6}{l}{\textit{Minimum GLCM patch (largest inscribed square)}} \\")
+    return (r"""
+\noindent\textbf{Grains with measurable texture.} The GLCM features are computed on the largest
+square inscribed in the grain, which must measure at least 12$\times$12 pixels (30\,$\mu$m at
+2.5\,$\mu$m per pixel); """ + str(c["n_excluded_below_min_patch"]) + r""" of the """ + str(c["n_analysis_set"]) +
+            r""" grains of the analysis set have a smaller inscribed square, and """ + str(c["n_excluded_other"]) +
+            r""" others no valid texture vector, so the texture analyses use """ + str(c["n_texture"]) + r""" grains.
+The excluded grains are the small ones: median equivalent diameter """ + f"{e[1]:.0f}" + r"""\,$\mu$m
+(interquartile range """ + f"{e[0]:.0f}--{e[2]:.0f}" + r"""), against """ + f"{q[1]:.0f}" + r"""\,$\mu$m
+(""" + f"{q[0]:.0f}--{q[2]:.0f}" + r""") for the retained grains. \Cref{tab:s-texsize} repeats the
+comparison with larger minimum patches and within thirds of the retained grains' size distribution.
 
 \begin{table}[tbp]
   \centering
-  \caption{Registration error of the two-point SEM-to-mosaic alignment at independent
-  check points. Grid: pixel size of the aligned image. Checked / Reliable: check points
-  evaluated / retained. Median and P90: misregistration ($\mu$m).}
-  \label{tab:s-registration}
+  \caption{Interior-texture predictability (mean Spearman $\rho$ over the six features) by
+  minimum GLCM patch and by grain size (analysis set). All: across mounts; within: mount means
+  removed. Emb.: DINOv3 embedding; Desc.: nine classical descriptors.}
+  \label{tab:s-texsize}
   \scriptsize
-  \begin{tabular}{llrrrrr}
+  \begin{tabular}{lrrrrr}
     \toprule
-    Mount & Reg. & Grid ($\mu$m/px) & Checked & Reliable & Median & P90 \\
+    Grains & $n$ & Emb.\ (all) & Desc.\ (all) & Emb.\ (within) & Desc.\ (within) \\
     \midrule
 """ + "\n".join(rows) + r"""
-    \midrule
-    All & & & & """ + str(p["n"]) + f" & {p['median_um']:.1f} & {p['p90_um']:.1f}" + r""" \\
     \bottomrule
   \end{tabular}
 \end{table}
 """)
+
+
+def supp_registration(RG, SO=None, RI=None):
+    order = sorted([m for m in RG if not m.startswith("_")],
+                   key=lambda m: (REGIONS.index(RG[m]["region"]), m))
+    rows = [f"{tex_esc(short(m))} & {REG_ABBR[RG[m]['region']]} & {RG[m]['um_per_px']:.2f} & "
+            f"{RG[m]['n_checked']} & {RG[m]['n_low_correlation']} & {RG[m]['n_peak_at_limit']} & "
+            f"{f2(RG[m]['median_ncc'])} & {RG[m]['n_reliable']} & {f2(RG[m]['median_um'], 1)} & "
+            f"{f2(RG[m]['p90_um'], 1)} \\\\" for m in order]
+    p, pw = RG["_pooled"], RG["_pooled_wide"]
+    nlow = sum(RG[m]["n_low_correlation"] for m in order)
+    nlim = sum(RG[m]["n_peak_at_limit"] for m in order)
+    txt = (r"""\noindent\textbf{Check points.} Registration error was measured at independent check
+points: up to 60 unknown-grain spots per mount located more than 300\,$\mu$m from both
+manual control grains. At each, the gradient-magnitude (grain-outline) image of a 300\,$\mu$m
+window of the warped BSE image was matched to the optical mosaic by normalized
+cross-correlation (NCC) over shifts of up to $\pm$60\,$\mu$m; the shift at the correlation peak
+is the local misregistration. Raw intensities cannot be compared across the two modalities, so
+outlines are used. A check point was discarded if its peak correlation was below 0.3 (no
+reliable outline match) or if the peak lay at the $\pm$60\,$\mu$m search limit. Of the """ +
+           str(p["n_checked"]) + r""" check points, """ + str(nlow) + r""" were discarded for low
+correlation and """ + str(nlim) + r""" for a peak at the search limit (\cref{tab:s-registration}).
+Low correlations occur where the grains have little reflected-light contrast against the epoxy
+or are densely packed, so that the optical outlines are weak (median peak NCC per mount in
+\cref{tab:s-registration}). The """ + str(p["n"]) + r""" reliable check points have a median
+misregistration of """ + f"{p['median_um']:.1f}" + r"""\,$\mu$m and a 90th percentile of """ +
+           f"{p['p90_um']:.1f}" + r"""\,$\mu$m; """ + f"{p['pct_below_38um']:.1f}" +
+           r"""\% are below 38\,$\mu$m, the radius of the central window in which the tool selects
+the analyzed grain in a 210\,$\mu$m crop. To test whether the $\pm$60\,$\mu$m limit hid larger
+errors, the search was repeated over $\pm$120\,$\mu$m: """ + (
+        (r"""no check point had its peak beyond $\pm$60\,$\mu$m, and the reliable check points and their
+statistics were unchanged.""") if (pw["n"] == p["n"] and abs(pw["median_um"] - p["median_um"]) < 0.05)
+        else (str(pw["n"]) + r""" check points were then reliable, with a median of """ +
+              f"{pw['median_um']:.1f}" + r"""\,$\mu$m, a 90th percentile of """ + f"{pw['p90_um']:.1f}" +
+              r"""\,$\mu$m and """ + f"{pw['pct_below_38um']:.1f}" + r"""\% below 38\,$\mu$m.""")) + r"""
+
+\begin{table}[tbp]
+  \centering
+  \caption{Registration error of the two-point BSE-to-mosaic alignment at independent
+  check points. Grid: pixel size of the aligned image. Checked: check points evaluated.
+  Low $r$ / At limit: discarded for a peak correlation below 0.3 / for a peak at the
+  $\pm$60\,$\mu$m search limit. NCC: median peak correlation. Reliable: check points
+  retained. Median and P90: misregistration ($\mu$m).}
+  \label{tab:s-registration}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llrrrrrrrr}
+    \toprule
+    Mount & Reg. & Grid ($\mu$m/px) & Checked & Low $r$ & At limit & NCC & Reliable & Median & P90 \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \midrule
+    All & & & """ + str(p["n_checked"]) + f" & {nlow} & {nlim} & & {p['n']} & {p['median_um']:.1f} & {p['p90_um']:.1f}" + r""" \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+    if SO is not None:
+        so_rows = []
+        for m in sorted(SO, key=lambda m: (REGIONS.index(SO[m]["region"]), m)):
+            v = SO[m]
+            ci = v["offset_ci95_um"]
+            so_rows.append(
+                f"{tex_esc(short(m))} & {REG_ABBR[v['region']]} & {v['n']} & {v['coverage']:.2f} & "
+                f"{v['null_best_on_grain_max']:.2f} & {v['on_grain_unshifted']:.2f} & "
+                f"$({v['offset_um'][0]:+.0f}, {v['offset_um'][1]:+.0f})$ & "
+                f"{ci[0][0]:+.0f}..{ci[0][1]:+.0f}, {ci[1][0]:+.0f}..{ci[1][1]:+.0f} & "
+                f"{v['on_grain_at_offset']:.2f} & {'yes' if v['tool_offset_applied'] else 'no'} & "
+                f"{v['corrected_on_grain']:.2f} \\\\")
+        app = [m for m in SO if SO[m]["tool_offset_applied"]]
+        txt += (r"""
+\noindent\textbf{Spot offset.} The check points test the registration of the BSE image to the
+optical mosaic, not the position of the spots on these images. Analysts place spots on grains,
+so with a correct mapping almost every spot on an unknown grain should fall on a grain (of any
+mineral) and not on epoxy, which is black in the BSE images (gray level $\le$24 of 255). For
+every mount, a 300\,$\mu$m BSE window was cut around each unknown-grain spot (2.5\,$\mu$m per
+pixel) and the fraction of spots on a grain was measured at the recorded spot positions and
+after every whole-mount shift of up to $\pm$90\,$\mu$m (\cref{tab:s-spotoffset}). In """ +
+                str(len(app)) + r""" mounts only """ + _rng([SO[m]["on_grain_unshifted"] * 100 for m in app], 0) +
+                r"""\% of the recorded positions fell on a grain, in several of them hardly more than for
+random positions (grain coverage of the windows; null: best shift for spots placed at random,
+20 draws), whereas one whole-mount shift of """ + _rng([SO[m]["offset_len_um"] for m in app], 0) +
+                r"""\,$\mu$m placed """ + _rng([SO[m]["on_grain_at_offset"] * 100 for m in app], 0) +
+                r"""\% of the spots on grains, with tight bootstrap intervals; in the other mounts the
+recorded positions were already on grains and the best shift was at most """ +
+                f"{max(SO[m]['offset_len_um'] for m in SO if m not in app):.0f}" + r"""\,$\mu$m. The BSE
+images are registered to the optical mosaics with a median error of about 15\,$\mu$m (above), so
+offsets of this size lie between the recorded spot coordinates and the images, not in the
+BSE-to-mosaic registration; at the corrected positions the spots also fall on grains in the
+optical mosaics (visual inspection below). In mounts \#3 Z0701 and \#4 Z0814, whose mosaics
+were imaged after ablation, the ablation pits lie at the spot positions. Such offsets arise
+because the offset between the laser camera and the mount is not fixed: before each run the
+spot list, with the positions targeted earlier on the pre-made mosaic, is re-aligned by hand to
+the live view of the mount, and the mosaics themselves can be slightly offset, so the offset can
+differ between mounts, even within one tray. The tool now estimates this offset for every
+mount when it registers the images (the shift that places the spots deepest inside grains) and
+applies it when it raises the fraction of spots on a grain by at least three percentage points;
+all results of the paper use the corrected positions. After correction, the spots of every mount
+fall on grains (last column).
+
+\begin{table}[tbp]
+  \centering
+  \caption{Offset between the recorded spot positions and the images. $n$: unknown-grain
+  spots evaluated. Cover: fraction of the windows covered by grains (chance level). Null: best
+  on-grain fraction over all shifts for spots placed at random. On grain: fraction of spots on
+  a grain at the recorded positions. Offset: whole-mount shift (stage $x$, $y$; $\mu$m) and its
+  95\% bootstrap interval. At offset: fraction on a grain after the shift. Applied: offset
+  applied by the tool. Corrected: fraction on a grain at the positions the tool uses.}
+  \label{tab:s-spotoffset}
+  \scriptsize
+  \setlength{\tabcolsep}{2.2pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llrrrrrlrlr}
+    \toprule
+    Mount & Reg. & $n$ & Cover & Null & On grain & Offset & 95\% interval & At offset & Applied & Corrected \\
+    \midrule
+""" + "\n".join(so_rows) + r"""
+    \bottomrule
+  \end{tabular}}
+\end{table}
+""")
+    if RI is not None:
+        t = RI["_total"]["kept"]
+        tr = RI["_total"].get("removed", {})
+        txt += (r"""
+\noindent\textbf{Visual inspection.} For every mount, """ + str(RI["_n_per_mount"]) + r""" analyzed
+spots were drawn at random (all of them where fewer remained), and the BSE crop that the tool
+analyzes was compared with the optical-mosaic crop of the same 210\,$\mu$m window, which is cut at
+the spot's stage position and does not depend on the registration; the outline of the grain isolated
+in the BSE crop was drawn on both (Fig.~\ref{fig:s-regcheck}). Of the """ + str(t["n"]) + r""" inspected
+spots, the BSE grain coincided with the grain under the spot in the optical mosaic in """ +
+                str(t["same"] + t.get("merged", 0)) + r""" (in """ + str(t.get("merged", 0)) + r""" of them the
+isolated outline also took in a touching neighbor, a segmentation and not a registration error), was displaced by a fraction of its size in """ + str(t["offset"]) +
+                r""", lay on another grain in """ + str(t["different"]) + r""" and could not be judged in """ +
+                str(t["unclear"]) + r""" (per mount in \cref{tab:s-regvisual}).""" +
+                ("" if not tr else (r""" Of """ + str(tr["n"]) + r""" crops removed by the 2\% frame-fraction filter,
+inspected in the same way, """ + str(tr["same"] + tr.get("merged", 0)) + r""" showed the same grain in both images and """ +
+                str(tr["offset"]) + r""" a slightly displaced one.""")) + "\n")
+        rows = []
+        for m in sorted([k for k in RI if not k.startswith("_")],
+                        key=lambda m: (REGIONS.index(RI[m]["region"]), m)):
+            k = RI[m]["kept"]
+            rows.append(f"{tex_esc(short(m))} & {REG_ABBR[RI[m]['region']]} & {k['n']} & {k['same']} & "
+                        f"{k.get('merged', 0)} & {k['offset']} & {k['different']} & {k['unclear']} \\\\")
+        txt += (r"""
+\begin{table}[tbp]
+  \centering
+  \caption{Visual check of the analyzed grains: BSE grain outline compared with the
+  optical-mosaic crop at the same spot. Same: outline on the grain under the spot. Merged:
+  as Same, but the outline also takes in a touching neighbor. Offset: same grain, outline
+  displaced by less than the grain size. Other: outline on another grain or on epoxy
+  (all in \#7 Z1401, where the tool isolated a larger neighbor of the small grain under the
+  spot).}
+  \label{tab:s-regvisual}
+  \scriptsize
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    Mount & Reg. & Inspected & Same & Merged & Offset & Other & Unclear \\
+    \midrule
+""" + "\n".join(rows) + r"""
+    \bottomrule
+  \end{tabular}
+\end{table}
+""")
+    return txt
 
 
 SF_MODELS = [("dinov3", "DINOv3 ViT-S/16", "self-sup."),
@@ -594,10 +774,21 @@ def _sf_cells(SF, key, mode, tw_ci):
     return cells
 
 
+def _ref_cell(D, key, mode):
+    b = D["reference_type"]["balanced_accuracy"].get(f"{key}|{mode}")
+    if b is None:
+        return "---"
+    bc = b.get("ci_dinov3_minus_this")
+    if isinstance(bc, dict):
+        bc = bc.get(mode)
+    return f"{b['bacc']:.2f}{_ci(bc)}"
+
+
 def tab_sizefree(SF):
     """Main-text table: size-free comparison on the tool's 2.5 um/px crops."""
     tw_ci = SF.get("shape_twins_ci_dinov3_minus_this", {})
-    rows = [f"{name} & {kind} & " + " & ".join(_sf_cells(SF, key, "orig", tw_ci)) + r" \\"
+    rows = [f"{name} & {kind} & " + " & ".join(_sf_cells(SF, key, "orig", tw_ci))
+            + f" & {_ref_cell(SF, key, 'orig')}" + r" \\"
             for key, name, kind in SF_MODELS]
     return (r"""\begin{table}[tbp]
   \centering
@@ -609,18 +800,22 @@ def tab_sizefree(SF):
   Shape twins: within-mount Spearman $\rho$ between embedding distance and texture difference
   for each grain and its nearest neighbor in descriptor space. In parentheses: 95\% interval
   of DINOv3's lead over that representation (mount-cluster bootstrap, 1000 resamples).
+  Ref.\ type: balanced accuracy of FC-1 vs.\ Sri Lanka vs.\ R33 reference zircons, with
+  each mount's mean and log size removed (leave-one-mount-out on the """ + str(len(SF["reference_type"]["mounts"])) + r""" mounts that carry
+  all three; """ + str(SF["reference_type"]["n"]) + r""" grains; chance 0.33).
   Descriptors (7): the classical descriptors without the two size measures. Full results in
   Supplementary Table~S6.}
   \label{tab:sizefree}
   \scriptsize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{llccc}
+  \setlength{\tabcolsep}{2pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llcccc}
     \toprule
-    Representation & Training & Texture & Shape & Shape twins \\
+    Representation & Training & Texture & Shape & Shape twins & Ref.\ type \\
     \midrule
 """ + "\n".join(rows) + r"""
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 """)
 
@@ -699,7 +894,10 @@ def main():
     (OUT / "supp_sensitivity.tex").write_text(tab_sensitivity(VR, False))
     (OUT / "supp_backbones.tex").write_text(tab_backbones(VR, False))
     (OUT / "supp_texture_controls.tex").write_text(supp_texture_controls(TC, PT))
-    (OUT / "supp_registration.tex").write_text(supp_registration(RG))
+    SO = json.loads((CACHE / "spot_offset.json").read_text()) if (CACHE / "spot_offset.json").exists() else None
+    RI = (json.loads((CACHE / "registration_inspection.json").read_text())
+          if (CACHE / "registration_inspection.json").exists() else None)
+    (OUT / "supp_registration.tex").write_text(supp_registration(RG, SO, RI))
     if (CACHE / "size_free.json").exists():                 # size_free_comparison.py
         SF = json.loads((CACHE / "size_free.json").read_text())
         fu = CACHE / "size_free_followup.json"                # size_free_followup.py (post hoc)

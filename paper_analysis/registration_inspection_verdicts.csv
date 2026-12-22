@@ -1,0 +1,470 @@
+mount,region,panel,spot,kind,verdict
+#1 SA2 BSE_stitch,Southern Africa,K01,SA2 18,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K02,SA2 4,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K03,SA2 41,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K04,SA2 10,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K05,SA2 24,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K06,SA2 52,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K07,SA2 47,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K08,SA2 23,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K09,SA2 26,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K10,SA2 50,kept,merged
+#1 SA2 BSE_stitch,Southern Africa,K11,SA2 2,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K12,SA2 49,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K13,SA2 45,kept,merged
+#1 SA2 BSE_stitch,Southern Africa,K14,SA2 13,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K15,SA2 35,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K16,SA2 27,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K17,SA2 8,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K18,SA2 38,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K19,SA2 14,kept,offset
+#1 SA2 BSE_stitch,Southern Africa,K20,SA2 34,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K21,SA2 39,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K22,SA2 20,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K23,SA2 44,kept,same
+#1 SA2 BSE_stitch,Southern Africa,K24,SA2 57,kept,same
+#1 Z1206 BSE0000_stitch,North America,K01,Spot 74,kept,same
+#1 Z1206 BSE0000_stitch,North America,K02,Spot 59,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K03,Spot 105,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K04,Spot 8,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K05,Spot 48,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K06,Spot 76,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K07,Spot 4,kept,same
+#1 Z1206 BSE0000_stitch,North America,K08,Spot 30,kept,same
+#1 Z1206 BSE0000_stitch,North America,K09,Spot 77,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K10,Spot 26,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K11,Spot 78,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K12,Spot 85,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K13,Spot 45,kept,same
+#1 Z1206 BSE0000_stitch,North America,K14,Spot 41,kept,same
+#1 Z1206 BSE0000_stitch,North America,K15,Spot 6,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K16,Spot 37,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K17,Spot 46,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K18,Spot 83,kept,same
+#1 Z1206 BSE0000_stitch,North America,K19,Spot 14,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K20,Spot 17,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K21,Spot 29,kept,same
+#1 Z1206 BSE0000_stitch,North America,K22,Spot 75,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K23,Spot 62,kept,offset
+#1 Z1206 BSE0000_stitch,North America,K24,Spot 60,kept,offset
+#1 Z1206 BSE0000_stitch,North America,R25,Spot 99,removed,offset
+#1 Z2602 BSE_stitch,North America,K01,Z2602 67,kept,same
+#1 Z2602 BSE_stitch,North America,K02,Z2602 40,kept,same
+#1 Z2602 BSE_stitch,North America,K03,Z2602 108,kept,same
+#1 Z2602 BSE_stitch,North America,K04,Z2602 210,kept,same
+#1 Z2602 BSE_stitch,North America,K05,Z2602 110,kept,same
+#1 Z2602 BSE_stitch,North America,K06,Z2602 99,kept,same
+#1 Z2602 BSE_stitch,North America,K07,Z2602 46,kept,same
+#1 Z2602 BSE_stitch,North America,K08,Z2602 70,kept,same
+#1 Z2602 BSE_stitch,North America,K09,Z2602 34,kept,same
+#1 Z2602 BSE_stitch,North America,K10,Z2602 114,kept,same
+#1 Z2602 BSE_stitch,North America,K11,Z2602 125,kept,same
+#1 Z2602 BSE_stitch,North America,K12,Z2602 134,kept,same
+#1 Z2602 BSE_stitch,North America,K13,Z2602 167,kept,same
+#1 Z2602 BSE_stitch,North America,K14,Z2602 3,kept,same
+#1 Z2602 BSE_stitch,North America,K15,Z2602 196,kept,same
+#1 Z2602 BSE_stitch,North America,K16,Z2602 203,kept,offset
+#1 Z2602 BSE_stitch,North America,K17,Z2602 66,kept,same
+#1 Z2602 BSE_stitch,North America,K18,Z2602 91,kept,same
+#1 Z2602 BSE_stitch,North America,K19,Z2602 75,kept,same
+#1 Z2602 BSE_stitch,North America,K20,Z2602 140,kept,same
+#1 Z2602 BSE_stitch,North America,K21,Z2602 5,kept,merged
+#1 Z2602 BSE_stitch,North America,K22,Z2602 52,kept,same
+#1 Z2602 BSE_stitch,North America,K23,Z2602 63,kept,same
+#1 Z2602 BSE_stitch,North America,K24,Z2602 25,kept,same
+#1 Z2602 BSE_stitch,North America,R25,Z2602 193,removed,same
+#1 Z2602 BSE_stitch,North America,R26,Z2602 185,removed,same
+#1 Z2602 BSE_stitch,North America,R27,Z2602 183,removed,same
+#1 Z2602 BSE_stitch,North America,R28,Z2602 161,removed,same
+#1 Z2602 BSE_stitch,North America,R29,Z2602 205,removed,same
+#1 Z2602 BSE_stitch,North America,R30,Z2602 184,removed,same
+#1 Z2602 BSE_stitch,North America,R31,Z2602 69,removed,same
+#1 Z2602 BSE_stitch,North America,R32,Z2602 31,removed,same
+#1 Z2602 BSE_stitch,North America,R33,Z2602 198,removed,same
+#1 Z2602 BSE_stitch,North America,R34,Z2602 190,removed,same
+#1 Z2602 BSE_stitch,North America,R35,Z2602 197,removed,same
+#1 Z2602 BSE_stitch,North America,R36,Z2602 191,removed,same
+#2 Nubian SS BSE0000_stitch,Middle East,K01,Nubianss 183,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K02,Nubianss 155,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K03,Nubianss 143,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K04,Nubianss 301,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K05,Nubianss 210,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K06,Nubianss 91,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K07,Nubianss 307,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K08,Nubianss 50,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K09,Nubianss 107,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K10,Nubianss 187,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K11,Nubianss 139,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K12,Nubianss 306,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K13,Nubianss 240,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K14,Nubianss 256,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K15,Nubianss 291,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K16,Nubianss 39,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K17,Nubianss 37,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K18,Nubianss 278,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K19,Nubianss 149,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K20,Nubianss 115,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K21,Nubianss 224,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K22,Nubianss 48,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K23,Nubianss 201,kept,same
+#2 Nubian SS BSE0000_stitch,Middle East,K24,Nubianss 163,kept,same
+#2 Z1003 BSE0000_stitch,North America,K01,Spot 175,kept,same
+#2 Z1003 BSE0000_stitch,North America,K02,Spot 35,kept,same
+#2 Z1003 BSE0000_stitch,North America,K03,Spot 46,kept,same
+#2 Z1003 BSE0000_stitch,North America,K04,Spot 149,kept,same
+#2 Z1003 BSE0000_stitch,North America,K05,Spot 135,kept,same
+#2 Z1003 BSE0000_stitch,North America,K06,Spot 147,kept,same
+#2 Z1003 BSE0000_stitch,North America,K07,Spot 71,kept,same
+#2 Z1003 BSE0000_stitch,North America,K08,Spot 132,kept,same
+#2 Z1003 BSE0000_stitch,North America,K09,Spot 124,kept,same
+#2 Z1003 BSE0000_stitch,North America,K10,Spot 74,kept,same
+#2 Z1003 BSE0000_stitch,North America,K11,Spot 58,kept,unclear
+#2 Z1003 BSE0000_stitch,North America,K12,Spot 38,kept,same
+#2 Z1003 BSE0000_stitch,North America,K13,Spot 50,kept,same
+#2 Z1003 BSE0000_stitch,North America,K14,Spot 78,kept,same
+#2 Z1003 BSE0000_stitch,North America,K15,Spot 159,kept,same
+#2 Z1003 BSE0000_stitch,North America,K16,Spot 84,kept,same
+#2 Z1003 BSE0000_stitch,North America,K17,Spot 98,kept,same
+#2 Z1003 BSE0000_stitch,North America,K18,Spot 200,kept,merged
+#2 Z1003 BSE0000_stitch,North America,K19,Spot 112,kept,offset
+#2 Z1003 BSE0000_stitch,North America,K20,Spot 88,kept,same
+#2 Z1003 BSE0000_stitch,North America,K21,Spot 9,kept,same
+#2 Z1003 BSE0000_stitch,North America,K22,Spot 126,kept,offset
+#2 Z1003 BSE0000_stitch,North America,K23,Spot 144,kept,same
+#2 Z1003 BSE0000_stitch,North America,K24,Spot 161,kept,same
+#2 Z1003 BSE0000_stitch,North America,R25,Spot 22,removed,unclear
+#2 Z1003 BSE0000_stitch,North America,R26,Spot 217,removed,same
+#2 Z2801 BSE0000_stitch,North America,K01,Z2801 6,kept,same
+#2 Z2801 BSE0000_stitch,North America,K02,Z2801 76,kept,same
+#2 Z2801 BSE0000_stitch,North America,K03,Z2801 295,kept,same
+#2 Z2801 BSE0000_stitch,North America,K04,Z2801 52,kept,same
+#2 Z2801 BSE0000_stitch,North America,K05,Z2801 20,kept,same
+#2 Z2801 BSE0000_stitch,North America,K06,Z2801 195,kept,same
+#2 Z2801 BSE0000_stitch,North America,K07,Z2801 183,kept,same
+#2 Z2801 BSE0000_stitch,North America,K08,Z2801 288,kept,same
+#2 Z2801 BSE0000_stitch,North America,K09,Z2801 314,kept,same
+#2 Z2801 BSE0000_stitch,North America,K10,Z2801 240,kept,same
+#2 Z2801 BSE0000_stitch,North America,K11,Z2801 308,kept,same
+#2 Z2801 BSE0000_stitch,North America,K12,Z2801 292,kept,same
+#2 Z2801 BSE0000_stitch,North America,K13,Z2801 123,kept,same
+#2 Z2801 BSE0000_stitch,North America,K14,Z2801 7,kept,offset
+#2 Z2801 BSE0000_stitch,North America,K15,Z2801 264,kept,same
+#2 Z2801 BSE0000_stitch,North America,K16,Z2801 120,kept,same
+#2 Z2801 BSE0000_stitch,North America,K17,Z2801 258,kept,same
+#2 Z2801 BSE0000_stitch,North America,K18,Z2801 141,kept,offset
+#2 Z2801 BSE0000_stitch,North America,K19,Z2801 89,kept,merged
+#2 Z2801 BSE0000_stitch,North America,K20,Z2801 8,kept,same
+#2 Z2801 BSE0000_stitch,North America,K21,Z2801 135,kept,offset
+#2 Z2801 BSE0000_stitch,North America,K22,Z2801 253,kept,same
+#2 Z2801 BSE0000_stitch,North America,K23,Z2801 307,kept,same
+#2 Z2801 BSE0000_stitch,North America,K24,Z2801 290,kept,same
+#2 Z2801 BSE0000_stitch,North America,R25,Z2801 16,removed,same
+#2 Z2801 BSE0000_stitch,North America,R26,Z2801 165,removed,same
+#3 BO04 BSE0000_stitch,South America,K01,#3 131,kept,same
+#3 BO04 BSE0000_stitch,South America,K02,#3 149,kept,same
+#3 BO04 BSE0000_stitch,South America,K03,#3 7,kept,same
+#3 BO04 BSE0000_stitch,South America,K04,#3 273,kept,same
+#3 BO04 BSE0000_stitch,South America,K05,#3 25,kept,same
+#3 BO04 BSE0000_stitch,South America,K06,#3 259,kept,same
+#3 BO04 BSE0000_stitch,South America,K07,#3 205,kept,same
+#3 BO04 BSE0000_stitch,South America,K08,#3 71,kept,same
+#3 BO04 BSE0000_stitch,South America,K09,#3 40,kept,offset
+#3 BO04 BSE0000_stitch,South America,K10,#3 63,kept,same
+#3 BO04 BSE0000_stitch,South America,K11,#3 204,kept,same
+#3 BO04 BSE0000_stitch,South America,K12,#3 246,kept,same
+#3 BO04 BSE0000_stitch,South America,K13,#3 285,kept,merged
+#3 BO04 BSE0000_stitch,South America,K14,#3 84,kept,same
+#3 BO04 BSE0000_stitch,South America,K15,#3 44,kept,same
+#3 BO04 BSE0000_stitch,South America,K16,#3 124,kept,same
+#3 BO04 BSE0000_stitch,South America,K17,#3 101,kept,merged
+#3 BO04 BSE0000_stitch,South America,K18,#3 31,kept,same
+#3 BO04 BSE0000_stitch,South America,K19,#3 187,kept,same
+#3 BO04 BSE0000_stitch,South America,K20,#3 268,kept,same
+#3 BO04 BSE0000_stitch,South America,K21,#3 293,kept,same
+#3 BO04 BSE0000_stitch,South America,K22,#3 85,kept,same
+#3 BO04 BSE0000_stitch,South America,K23,#3 161,kept,same
+#3 BO04 BSE0000_stitch,South America,K24,#3 294,kept,merged
+#3 Z0701 BSE0000_stitch,North America,K01,Spot 65,kept,same
+#3 Z0701 BSE0000_stitch,North America,K02,Spot 247,kept,same
+#3 Z0701 BSE0000_stitch,North America,K03,Spot 565,kept,merged
+#3 Z0701 BSE0000_stitch,North America,K04,Spot 223,kept,same
+#3 Z0701 BSE0000_stitch,North America,K05,Spot 239,kept,same
+#3 Z0701 BSE0000_stitch,North America,K06,Spot 300,kept,same
+#3 Z0701 BSE0000_stitch,North America,K07,Spot 209,kept,same
+#3 Z0701 BSE0000_stitch,North America,K08,Spot 477,kept,same
+#3 Z0701 BSE0000_stitch,North America,K09,Spot 94,kept,offset
+#3 Z0701 BSE0000_stitch,North America,K10,Spot 506,kept,same
+#3 Z0701 BSE0000_stitch,North America,K11,Spot 341,kept,offset
+#3 Z0701 BSE0000_stitch,North America,K12,Spot 214,kept,same
+#3 Z0701 BSE0000_stitch,North America,K13,Spot 41,kept,same
+#3 Z0701 BSE0000_stitch,North America,K14,Spot 355,kept,same
+#3 Z0701 BSE0000_stitch,North America,K15,Spot 558,kept,same
+#3 Z0701 BSE0000_stitch,North America,K16,Spot 306,kept,unclear
+#3 Z0701 BSE0000_stitch,North America,K17,Spot 260,kept,same
+#3 Z0701 BSE0000_stitch,North America,K18,Spot 491,kept,same
+#3 Z0701 BSE0000_stitch,North America,K19,Spot 331,kept,offset
+#3 Z0701 BSE0000_stitch,North America,K20,Spot 58,kept,same
+#3 Z0701 BSE0000_stitch,North America,K21,Spot 52,kept,unclear
+#3 Z0701 BSE0000_stitch,North America,K22,Spot 333,kept,offset
+#3 Z0701 BSE0000_stitch,North America,K23,Spot 368,kept,offset
+#3 Z0701 BSE0000_stitch,North America,K24,Spot 107,kept,same
+#3 Z0701 BSE0000_stitch,North America,R25,Spot 302,removed,unclear
+#3 Z0701 BSE0000_stitch,North America,R26,Spot 422,removed,same
+#3 Z0701 BSE0000_stitch,North America,R27,Spot 492,removed,same
+#3 Z2702 BSE0000_stitch,North America,K01,Z2702 119,kept,same
+#3 Z2702 BSE0000_stitch,North America,K02,Z2702 86,kept,same
+#3 Z2702 BSE0000_stitch,North America,K03,Z2702 83,kept,same
+#3 Z2702 BSE0000_stitch,North America,K04,Z2702 33,kept,same
+#3 Z2702 BSE0000_stitch,North America,K05,Z2702 62,kept,same
+#3 Z2702 BSE0000_stitch,North America,K06,Z2702 148,kept,same
+#3 Z2702 BSE0000_stitch,North America,K07,Z2702 250,kept,same
+#3 Z2702 BSE0000_stitch,North America,K08,Z2702 296,kept,same
+#3 Z2702 BSE0000_stitch,North America,K09,Z2702 259,kept,same
+#3 Z2702 BSE0000_stitch,North America,K10,Z2702 167,kept,same
+#3 Z2702 BSE0000_stitch,North America,K11,Z2702 192,kept,merged
+#3 Z2702 BSE0000_stitch,North America,K12,Z2702 25,kept,same
+#3 Z2702 BSE0000_stitch,North America,K13,Z2702 176,kept,same
+#3 Z2702 BSE0000_stitch,North America,K14,Z2702 118,kept,same
+#3 Z2702 BSE0000_stitch,North America,K15,Z2702 166,kept,same
+#3 Z2702 BSE0000_stitch,North America,K16,Z2702 261,kept,same
+#3 Z2702 BSE0000_stitch,North America,K17,Z2702 312,kept,same
+#3 Z2702 BSE0000_stitch,North America,K18,Z2702 122,kept,same
+#3 Z2702 BSE0000_stitch,North America,K19,Z2702 44,kept,same
+#3 Z2702 BSE0000_stitch,North America,K20,Z2702 2,kept,same
+#3 Z2702 BSE0000_stitch,North America,K21,Z2702 246,kept,same
+#3 Z2702 BSE0000_stitch,North America,K22,Z2702 315,kept,same
+#3 Z2702 BSE0000_stitch,North America,K23,Z2702 248,kept,same
+#3 Z2702 BSE0000_stitch,North America,K24,Z2702 96,kept,same
+#3 Z2702 BSE0000_stitch,North America,R25,Z2702 221,removed,same
+#4 WY02 BSE0000_stitch,North America,K01,#3 219,kept,same
+#4 WY02 BSE0000_stitch,North America,K02,#3 190,kept,same
+#4 WY02 BSE0000_stitch,North America,K03,#3 176,kept,same
+#4 WY02 BSE0000_stitch,North America,K04,#3 245,kept,same
+#4 WY02 BSE0000_stitch,North America,K05,#3 8,kept,same
+#4 WY02 BSE0000_stitch,North America,K06,#3 39,kept,same
+#4 WY02 BSE0000_stitch,North America,K07,#3 110,kept,same
+#4 WY02 BSE0000_stitch,North America,K08,#3 269,kept,same
+#4 WY02 BSE0000_stitch,North America,K09,#3 160,kept,same
+#4 WY02 BSE0000_stitch,North America,K10,#3 80,kept,same
+#4 WY02 BSE0000_stitch,North America,K11,#3 299,kept,same
+#4 WY02 BSE0000_stitch,North America,K12,#3 102,kept,offset
+#4 WY02 BSE0000_stitch,North America,K13,#3 282,kept,same
+#4 WY02 BSE0000_stitch,North America,K14,#3 151,kept,same
+#4 WY02 BSE0000_stitch,North America,K15,#3 9,kept,same
+#4 WY02 BSE0000_stitch,North America,K16,#3 212,kept,same
+#4 WY02 BSE0000_stitch,North America,K17,#3 197,kept,same
+#4 WY02 BSE0000_stitch,North America,K18,#3 146,kept,same
+#4 WY02 BSE0000_stitch,North America,K19,#3 223,kept,offset
+#4 WY02 BSE0000_stitch,North America,K20,#3 207,kept,same
+#4 WY02 BSE0000_stitch,North America,K21,#3 134,kept,same
+#4 WY02 BSE0000_stitch,North America,K22,#3 172,kept,same
+#4 WY02 BSE0000_stitch,North America,K23,#3 288,kept,offset
+#4 WY02 BSE0000_stitch,North America,K24,#3 55,kept,same
+#4 WY02 BSE0000_stitch,North America,R25,#3 311,removed,same
+#4 WY02 BSE0000_stitch,North America,R26,#3 129,removed,same
+#4 WY02 BSE0000_stitch,North America,R27,#3 15,removed,same
+#4 Z0814 BSE0000_stitch,North America,K01,Spot 113,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K02,Spot 451,kept,same
+#4 Z0814 BSE0000_stitch,North America,K03,Spot 30,kept,same
+#4 Z0814 BSE0000_stitch,North America,K04,Spot 268,kept,same
+#4 Z0814 BSE0000_stitch,North America,K05,Spot 318,kept,same
+#4 Z0814 BSE0000_stitch,North America,K06,Spot 229,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K07,Spot 474,kept,same
+#4 Z0814 BSE0000_stitch,North America,K08,Spot 171,kept,merged
+#4 Z0814 BSE0000_stitch,North America,K09,Spot 456,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K10,Spot 11,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K11,Spot 582,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K12,Spot 300,kept,same
+#4 Z0814 BSE0000_stitch,North America,K13,Spot 190,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K14,Spot 29,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K15,Spot 141,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K16,Spot 202,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K17,Spot 126,kept,same
+#4 Z0814 BSE0000_stitch,North America,K18,Spot 109,kept,same
+#4 Z0814 BSE0000_stitch,North America,K19,Spot 174,kept,same
+#4 Z0814 BSE0000_stitch,North America,K20,Spot 180,kept,same
+#4 Z0814 BSE0000_stitch,North America,K21,Spot 320,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K22,Spot 344,kept,same
+#4 Z0814 BSE0000_stitch,North America,K23,Spot 571,kept,offset
+#4 Z0814 BSE0000_stitch,North America,K24,Spot 212,kept,same
+#4 Z0814 BSE0000_stitch,North America,R25,Spot 273,removed,same
+#4 Z0814 BSE0000_stitch,North America,R26,Spot 168,removed,same
+#4 Z0814 BSE0000_stitch,North America,R27,Spot 385,removed,same
+#4 Z2703 BSE0000_stitch,North America,K01,Awesome Sample 66,kept,same
+#4 Z2703 BSE0000_stitch,North America,K02,Awesome Sample 96,kept,same
+#4 Z2703 BSE0000_stitch,North America,K03,Awesome Sample 73,kept,same
+#4 Z2703 BSE0000_stitch,North America,K04,Awesome Sample 6,kept,same
+#4 Z2703 BSE0000_stitch,North America,K05,Awesome Sample 132,kept,same
+#4 Z2703 BSE0000_stitch,North America,K06,Awesome Sample 27,kept,same
+#4 Z2703 BSE0000_stitch,North America,K07,Awesome Sample 129,kept,same
+#4 Z2703 BSE0000_stitch,North America,K08,Awesome Sample 107,kept,same
+#4 Z2703 BSE0000_stitch,North America,K09,Awesome Sample 34,kept,same
+#4 Z2703 BSE0000_stitch,North America,K10,Awesome Sample 108,kept,same
+#4 Z2703 BSE0000_stitch,North America,K11,Awesome Sample 288,kept,same
+#4 Z2703 BSE0000_stitch,North America,K12,Awesome Sample 244,kept,same
+#4 Z2703 BSE0000_stitch,North America,K13,Awesome Sample 267,kept,same
+#4 Z2703 BSE0000_stitch,North America,K14,Awesome Sample 284,kept,offset
+#4 Z2703 BSE0000_stitch,North America,K15,Awesome Sample 223,kept,same
+#4 Z2703 BSE0000_stitch,North America,K16,Awesome Sample 269,kept,same
+#4 Z2703 BSE0000_stitch,North America,K17,Awesome Sample 128,kept,same
+#4 Z2703 BSE0000_stitch,North America,K18,Awesome Sample 78,kept,same
+#4 Z2703 BSE0000_stitch,North America,K19,Awesome Sample 122,kept,offset
+#4 Z2703 BSE0000_stitch,North America,K20,Awesome Sample 261,kept,offset
+#4 Z2703 BSE0000_stitch,North America,K21,Awesome Sample 99,kept,same
+#4 Z2703 BSE0000_stitch,North America,K22,Awesome Sample 139,kept,merged
+#4 Z2703 BSE0000_stitch,North America,K23,Awesome Sample 228,kept,same
+#4 Z2703 BSE0000_stitch,North America,K24,Awesome Sample 39,kept,same
+#4 Z2703 BSE0000_stitch,North America,R25,Awesome Sample 172,removed,same
+#4 Z2703 BSE0000_stitch,North America,R26,Awesome Sample 289,removed,same
+#4 Z2703 BSE0000_stitch,North America,R27,Awesome Sample 174,removed,same
+#5 B23.03D BSE0000_stitch,South America,K01,B23.03D 197,kept,merged
+#5 B23.03D BSE0000_stitch,South America,K02,B23.03D 203,kept,offset
+#5 B23.03D BSE0000_stitch,South America,K03,B23.03D 86,kept,offset
+#5 B23.03D BSE0000_stitch,South America,K04,B23.03D 302,kept,unclear
+#5 B23.03D BSE0000_stitch,South America,K05,B23.03D 239,kept,offset
+#5 B23.03D BSE0000_stitch,South America,K06,B23.03D 246,kept,same
+#5 B23.03D BSE0000_stitch,South America,K07,B23.03D 75,kept,same
+#5 B23.03D BSE0000_stitch,South America,K08,B23.03D 90,kept,same
+#5 B23.03D BSE0000_stitch,South America,K09,B23.03D 162,kept,same
+#5 B23.03D BSE0000_stitch,South America,K10,B23.03D 212,kept,offset
+#5 B23.03D BSE0000_stitch,South America,K11,B23.03D 84,kept,offset
+#5 B23.03D BSE0000_stitch,South America,K12,B23.03D 231,kept,offset
+#5 B23.03D BSE0000_stitch,South America,K13,B23.03D 241,kept,same
+#5 B23.03D BSE0000_stitch,South America,K14,B23.03D 242,kept,same
+#5 B23.03D BSE0000_stitch,South America,K15,B23.03D 301,kept,offset
+#5 B23.03D BSE0000_stitch,South America,K16,B23.03D 202,kept,same
+#5 B23.03D BSE0000_stitch,South America,K17,B23.03D 219,kept,same
+#5 B23.03D BSE0000_stitch,South America,K18,B23.03D 180,kept,same
+#5 B23.03D BSE0000_stitch,South America,K19,B23.03D 46,kept,offset
+#5 B23.03D BSE0000_stitch,South America,K20,B23.03D 201,kept,same
+#5 B23.03D BSE0000_stitch,South America,K21,B23.03D 112,kept,offset
+#5 B23.03D BSE0000_stitch,South America,K22,B23.03D 76,kept,offset
+#5 B23.03D BSE0000_stitch,South America,K23,B23.03D 164,kept,same
+#5 B23.03D BSE0000_stitch,South America,K24,B23.03D 259,kept,same
+#5 B23.03D BSE0000_stitch,South America,R25,B23.03D 291,removed,unclear
+#5 B23.03D BSE0000_stitch,South America,R26,B23.03D 295,removed,unclear
+#5 B23.03D BSE0000_stitch,South America,R27,B23.03D 285,removed,same
+#5 B23.03D BSE0000_stitch,South America,R28,B23.03D 154,removed,same
+#5 B23.03D BSE0000_stitch,South America,R29,B23.03D 293,removed,unclear
+#5 B23.03D BSE0000_stitch,South America,R30,B23.03D 250,removed,same
+#5 B23.03D BSE0000_stitch,South America,R31,B23.03D 85,removed,unclear
+#5 B23.03D BSE0000_stitch,South America,R32,B23.03D 263,removed,same
+#5 B23.03D BSE0000_stitch,South America,R33,B23.03D 292,removed,unclear
+#5 B23.03D BSE0000_stitch,South America,R34,B23.03D 50,removed,same
+#5 SA3 BSE0000_stitch,Southern Africa,K01,Spot 210,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K02,Spot 275,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K03,Spot 195,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K04,Spot 213,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K05,Spot 276,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K06,Spot 140,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K07,Spot 214,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K08,Spot 137,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K09,Spot 186,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K10,Spot 178,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K11,Spot 260,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K12,Spot 282,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K13,Spot 279,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K14,Spot 179,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K15,Spot 177,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K16,Spot 145,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K17,Spot 156,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K18,Spot 258,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K19,Spot 91,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K20,Spot 83,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K21,Spot 283,kept,merged
+#5 SA3 BSE0000_stitch,Southern Africa,K22,Spot 127,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K23,Spot 222,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,K24,Spot 241,kept,same
+#5 SA3 BSE0000_stitch,Southern Africa,R25,Spot 166,removed,same
+#5 SA3 BSE0000_stitch,Southern Africa,R26,Spot 93,removed,same
+#5 SA3 BSE0000_stitch,Southern Africa,R27,Spot 94,removed,same
+#5 SA3 BSE0000_stitch,Southern Africa,R28,Spot 231,removed,same
+#5 SA3 BSE0000_stitch,Southern Africa,R29,Spot 163,removed,same
+#5 SA3 BSE0000_stitch,Southern Africa,R30,Spot 264,removed,same
+#5 SA3 BSE0000_stitch,Southern Africa,R31,Spot 110,removed,same
+#6 ASF-22C BSE0000_stitch,North America,K01,Awesome Sample 203,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K02,Awesome Sample 218,kept,offset
+#6 ASF-22C BSE0000_stitch,North America,K03,Awesome Sample 198,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K04,Awesome Sample 84,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K05,Awesome Sample 285,kept,merged
+#6 ASF-22C BSE0000_stitch,North America,K06,Awesome Sample 270,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K07,Awesome Sample 141,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K08,Awesome Sample 133,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K09,Awesome Sample 22,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K10,Awesome Sample 82,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K11,Awesome Sample 222,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K12,Awesome Sample 144,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K13,Awesome Sample 251,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K14,Awesome Sample 131,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K15,Awesome Sample 117,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K16,Awesome Sample 189,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K17,Awesome Sample 16,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K18,Awesome Sample 92,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K19,Awesome Sample 155,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K20,Awesome Sample 75,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K21,Awesome Sample 72,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K22,Awesome Sample 275,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K23,Awesome Sample 90,kept,same
+#6 ASF-22C BSE0000_stitch,North America,K24,Awesome Sample 217,kept,offset
+#6 ASF-22C BSE0000_stitch,North America,R25,Awesome Sample 197,removed,unclear
+#6 SA1 BSE0000_stitch,Southern Africa,K01,#3 201,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K02,#3 270,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K03,#3 225,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K04,#3 255,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K05,#3 302,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K06,#3 104,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K07,#3 164,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K08,#3 122,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K09,#3 266,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K10,#3 175,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K11,#3 181,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K12,#3 265,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K13,#3 213,kept,merged
+#6 SA1 BSE0000_stitch,Southern Africa,K14,#3 141,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K15,#3 84,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K16,#3 67,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K17,#3 125,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K18,#3 115,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K19,#3 229,kept,merged
+#6 SA1 BSE0000_stitch,Southern Africa,K20,#3 21,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K21,#3 93,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K22,#3 298,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K23,#3 40,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,K24,#3 18,kept,same
+#6 SA1 BSE0000_stitch,Southern Africa,R25,#3 232,removed,same
+#7 Z1401 BSE0000_stitch,North America,K01,Awesome Sample 85,kept,different
+#7 Z1401 BSE0000_stitch,North America,K02,Awesome Sample 18,kept,same
+#7 Z1401 BSE0000_stitch,North America,K03,Awesome Sample 118,kept,different
+#7 Z1401 BSE0000_stitch,North America,K04,Awesome Sample 271,kept,different
+#7 Z1401 BSE0000_stitch,North America,K05,Awesome Sample 87,kept,same
+#7 Z1401 BSE0000_stitch,North America,K06,Awesome Sample 37,kept,same
+#7 Z1401 BSE0000_stitch,North America,K07,Awesome Sample 284,kept,same
+#7 Z1401 BSE0000_stitch,North America,K08,Awesome Sample 25,kept,same
+#7 Z1401 BSE0000_stitch,North America,K09,Awesome Sample 22,kept,different
+#7 Z1401 BSE0000_stitch,North America,K10,Awesome Sample 107,kept,same
+#7 Z1401 BSE0000_stitch,North America,K11,Awesome Sample 105,kept,same
+#7 Z1401 BSE0000_stitch,North America,K12,Awesome Sample 240,kept,same
+#7 Z1401 BSE0000_stitch,North America,K13,Awesome Sample 167,kept,same
+#7 Z1401 BSE0000_stitch,North America,K14,Awesome Sample 273,kept,same
+#7 Z1401 BSE0000_stitch,North America,K15,Awesome Sample 241,kept,same
+#7 Z1401 BSE0000_stitch,North America,K16,Awesome Sample 213,kept,different
+#7 Z1401 BSE0000_stitch,North America,K17,Awesome Sample 288,kept,different
+#7 Z1401 BSE0000_stitch,North America,K18,Awesome Sample 188,kept,different
+#7 Z1401 BSE0000_stitch,North America,K19,Awesome Sample 228,kept,same
+#7 Z1401 BSE0000_stitch,North America,K20,Awesome Sample 73,kept,same
+#7 Z1401 BSE0000_stitch,North America,K21,Awesome Sample 200,kept,same
+#7 Z1401 BSE0000_stitch,North America,K22,Awesome Sample 220,kept,same
+#7 Z1401 BSE0000_stitch,North America,K23,Awesome Sample 136,kept,same
+#7 Z1401 BSE0000_stitch,North America,K24,Awesome Sample 29,kept,same
+#7 Z1401 BSE0000_stitch,North America,R25,Awesome Sample 145,removed,same
+#7 Z1401 BSE0000_stitch,North America,R26,Awesome Sample 259,removed,same
+#7 Z1401 BSE0000_stitch,North America,R27,Awesome Sample 233,removed,same
+#7 Z1401 BSE0000_stitch,North America,R28,Awesome Sample 53,removed,different
+#7 Z1401 BSE0000_stitch,North America,R29,Awesome Sample 110,removed,same
+#7 Z1401 BSE0000_stitch,North America,R30,Awesome Sample 157,removed,same
+#7 Z1401 BSE0000_stitch,North America,R31,Awesome Sample 51,removed,different
+#7 Z1401 BSE0000_stitch,North America,R32,Awesome Sample 35,removed,same
+#7 Z1401 BSE0000_stitch,North America,R33,Awesome Sample 171,removed,same
+#7 Z1401 BSE0000_stitch,North America,R34,Awesome Sample 159,removed,same
+#7 Z1401 BSE0000_stitch,North America,R35,Awesome Sample 214,removed,different
+#7 Z1401 BSE0000_stitch,North America,R36,Awesome Sample 139,removed,same

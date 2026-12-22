@@ -44,6 +44,10 @@ EMPTY_BLACK_FRAC = 0.90
 # After isolating the pointed grain, drop the crop if the grain occupies less
 # than this fraction of the frame (the spot fell off any central grain).
 MIN_GRAIN_FRAC = 0.02
+# Reference-zircon spots (FC-1, Sri Lanka, R33) are recognised by their spot label,
+# i.e. the crop file stem ('FC1', 'FC 12', 'SLM', 'R33 (2)', ...), and excluded from
+# clustering unless --include-reference is given.
+REFERENCE_PATTERN = r"^(FC|SLM|SLF|SL|R33)\s*\d*( \(\d+\))?$"
 DINOV3_ARCH = "dinov3_vits16"
 PATCH = 16
 _MEAN = (0.485, 0.456, 0.406)
@@ -257,6 +261,26 @@ def choose_k(X, kmin=2, kmax=10, seed=0):
     return best[1], best[2], best[0]
 
 
+def gaussian_null_silhouette(X, k, n_null=10, seed=0):
+    """Cosine silhouettes of k-means (k clusters) on n_null samples of a Gaussian with
+    the mean and covariance of X (structureless data), L2-normalised like X.
+
+    The silhouette criterion cannot return k = 1 and gives low but positive values
+    even without cluster structure; an observed silhouette that does not exceed
+    these null values indicates that the clusters partition continuous variation."""
+    from sklearn.cluster import KMeans
+    from sklearn.metrics import silhouette_score
+    rng = np.random.default_rng(seed)
+    mu, C = X.mean(0), np.cov(X, rowvar=False)
+    out = []
+    for i in range(n_null):
+        G = rng.multivariate_normal(mu, C, size=len(X), method="eigh")
+        G /= np.linalg.norm(G, axis=1, keepdims=True) + 1e-12
+        lab = KMeans(n_clusters=k, n_init=10, random_state=i).fit(G).labels_
+        out.append(float(silhouette_score(G, lab, metric="cosine")))
+    return out
+
+
 # --------------------------------------------------------------------------- #
 # Outputs
 # --------------------------------------------------------------------------- #
@@ -377,6 +401,17 @@ def cluster_and_report(out_dir, paths, X, imgs, caps, in_dir, backbone, args,
         k, km, sil = choose_k(X, seed=args.seed)
     labels = km.labels_
 
+    null = None
+    if getattr(args, "null_samples", 0) and k >= 2 and n >= 20 and sil is not None:
+        null = gaussian_null_silhouette(X, k, args.null_samples, args.seed)
+        above = sil > max(null)
+        print(f"{pre}silhouette {sil:.3f}; Gaussian null (no clusters) "
+              f"mean {np.mean(null):.3f}, max {max(null):.3f}")
+        if not above:
+            print(f"{pre}[warn] the silhouette does not exceed that of structureless "
+                  f"Gaussian data: the {k} clusters partition continuous variation "
+                  f"rather than separate distinct groups")
+
     with open(out_dir / "manifest.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["sample", "spot", "data_folder", "filename", "cluster"])
@@ -413,6 +448,10 @@ def cluster_and_report(out_dir, paths, X, imgs, caps, in_dir, backbone, args,
         "silhouette_cosine": sil,
         "cluster_sizes": {int(c): int((labels == c).sum()) for c in range(k)},
     }
+    if null is not None:
+        summary["silhouette_gaussian_null_mean"] = float(np.mean(null))
+        summary["silhouette_gaussian_null_max"] = float(max(null))
+        summary["silhouette_above_gaussian_null"] = bool(sil > max(null))
     with open(out_dir / "summary.json", "w") as fh:
         json.dump(summary, fh, indent=2)
     print(f"{pre}k={k}, sizes " +
@@ -441,6 +480,14 @@ def main():
     ap.add_argument("--montage-max", type=int, default=60,
                     help="max representative grains shown per cluster montage")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--include-reference", action="store_true",
+                    help="also cluster reference-zircon spots (FC-1, Sri Lanka, R33; "
+                         "recognised by --reference-pattern); excluded by default")
+    ap.add_argument("--reference-pattern", default=REFERENCE_PATTERN,
+                    help="regular expression (case-insensitive) on the spot label that "
+                         "identifies reference-zircon spots")
+    ap.add_argument("--null-samples", type=int, default=10,
+                    help="Gaussian-null samples for the silhouette check (0 = off)")
     args = ap.parse_args()
 
     in_dir = Path(args.input)
@@ -474,18 +521,6 @@ def main():
             print(f"\r[isolate] {i+1}/{len(survivors)}", end="", flush=True)
     print()
 
-    if excluded:
-        per_sample = {}
-        for p, _ in excluded:
-            per_sample[p.parent.name] = per_sample.get(p.parent.name, 0) + 1
-        with open(out_dir / "excluded_crops.csv", "w", newline="") as fh:
-            w = csv.writer(fh); w.writerow(["sample", "label", "filename", "reason"])
-            for p, reason in excluded:
-                w.writerow([p.parent.name, p.stem, str(p.relative_to(in_dir)), reason])
-        print(f"[data] excluded {len(excluded)} crops (empty or no central grain); per sample:")
-        for s in sorted(per_sample):
-            print(f"        {per_sample[s]:4d}  {s}")
-
     samples = [p.parent.name for p in paths]
     # caption = data-folder sample + the marked-spot name (crop file name)
     caps = [f"{short_sample(p.parent.name)}\n{p.stem}" for p in paths]
@@ -508,9 +543,39 @@ def main():
     if emb is None:
         emb, backbone = embed_images(imgs, batch=args.batch, num_workers=args.workers)
         np.savez(cache, key=key, emb=emb, backbone=backbone)
-    np.save(out_dir / "embeddings.npy", emb)
     # L2-normalize so KMeans behaves like cosine clustering of DINO features
     Xn = emb / (np.linalg.norm(emb, axis=1, keepdims=True) + 1e-9)
+
+    # Reference zircons: embedded (and cached) with every grain, but not clustered
+    # unless --include-reference.
+    if not args.include_reference:
+        ref_rx = re.compile(args.reference_pattern, re.IGNORECASE)
+        is_ref = np.array([bool(ref_rx.match(p.stem.strip())) for p in paths])
+        if is_ref.any():
+            excluded += [(p, "reference_zircon") for p, r in zip(paths, is_ref) if r]
+            keep = np.where(~is_ref)[0]
+            paths = [paths[i] for i in keep]; imgs = [imgs[i] for i in keep]
+            caps = [caps[i] for i in keep]; samples = [samples[i] for i in keep]
+            Xn, emb = Xn[keep], emb[keep]
+            sample_ids = sorted(set(samples))
+            print(f"[data] excluded {int(is_ref.sum())} reference-zircon grains "
+                  f"(--include-reference to keep them); {len(paths)} grains clustered")
+
+    if excluded:
+        per_sample = {}
+        for p, _ in excluded:
+            per_sample[p.parent.name] = per_sample.get(p.parent.name, 0) + 1
+        with open(out_dir / "excluded_crops.csv", "w", newline="") as fh:
+            w = csv.writer(fh); w.writerow(["sample", "label", "filename", "reason"])
+            for p, reason in excluded:
+                w.writerow([p.parent.name, p.stem, str(p.relative_to(in_dir)), reason])
+        print(f"[data] excluded {len(excluded)} crops (empty, no central grain or reference zircon); per sample:")
+        for s in sorted(per_sample):
+            print(f"        {per_sample[s]:4d}  {s}")
+
+
+    # one row per clustered grain, in the order of the crops minus excluded_crops.csv
+    np.save(out_dir / "embeddings.npy", emb)
 
     if not args.per_sample and not args.per_region:
         cluster_and_report(out_dir, paths, Xn, imgs, caps, in_dir, backbone, args,
@@ -542,6 +607,7 @@ def main():
             index[r] = {"n_crops": len(sub_paths), "n_samples": len(region_samples),
                         "samples": region_samples, "k": summ["k"],
                         "silhouette_cosine": summ["silhouette_cosine"],
+                        **{k: v for k, v in summ.items() if "gaussian_null" in k},
                         "cluster_sizes": summ["cluster_sizes"],
                         "output": str(region_out.relative_to(out_dir))}
         with open(out_dir / "per_region_index.json", "w") as fh:

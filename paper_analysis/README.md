@@ -46,7 +46,9 @@ or step by step:
 | 5 | `texture_controls.py` | `cache/texture_controls.json`, `cache/texture_measures.npz` |
 | 5a | `size_free_comparison.py --embed-only`, then `size_free_comparison.py` (GPU) | `cache/sizefree/emb_*_{orig,norm}.npz` (adds DeiT-S/16), `cache/size_free.json` |
 | 5b | `size_free_followup.py --embed-only`, then `size_free_followup.py` (GPU; post hoc) | `cache/sizefree/emb_*_nat.npz`, `nat_qc.json`, `cache/size_free_followup.json` |
-| 6 | `registration_error.py` | `cache/registration_results.json` |
+| 6 | `registration_error.py` | `cache/registration_results.json`, `cache/registration_points.json` (per check point; also the +-120 um search) |
+| 6a | `spot_offset_check.py` | `cache/spot_offset.json`: fraction of unknown-grain spots on a grain at the recorded and the corrected positions, best whole-mount offset with bootstrap interval, random-spot null |
+| 6b | `registration_inspection.py` | `figures/regcheck/*.png` (paired BSE / optical crops of 24 random analysed and up to 12 removed spots per mount) and `cache/registration_inspection_template.csv`; `--summarize` tallies the verdicts (`cache/registration_inspection.csv` if present, else the recorded `registration_inspection_verdicts.csv`) into `cache/registration_inspection.json` |
 | 7 | `make_fig_overview.py`, `make_fig_align.py`, `make_fig_clusters.py`, `make_fig_morphometrics.py` | `figures/` (Figs. 1-5), `cache/primary_texture.json` |
 | 8 | `make_tables.py` | `tables/*.tex` (all tables) |
 | 9 | `perf_benchmark.py` (optional) | `perf_results.json`, `figures/fig_perf_*.pdf`; runs the full pipeline in a throwaway workspace (`output/perf_bench/`, deletable) |
@@ -68,8 +70,11 @@ the previous ones; the first script also caches the grain list (`cache/grains.np
 | Table S2 (geological context) | template written by `make_tables.py` |
 | Table S3 (cluster-structure statistics) | `cluster_statistics.py` (both modes) |
 | Table S7 (texture controls) | `texture_controls.py`, `make_fig_morphometrics.py` |
-| Table S8, Section 4.1 (registration error) | `registration_error.py` |
-| Table S9, Figs. S3-S4 (performance) | `perf_benchmark.py` |
+| Table S8 (texture by minimum patch and size class) | `texture_controls.py` |
+| Table S9, Section 4.1 (registration error) | `registration_error.py` |
+| Table S10 (spot offset) | `spot_offset_check.py` |
+| Table S11, Fig. S3 (visual registration check) | `registration_inspection.py` (verdicts in `registration_inspection_verdicts.csv`) |
+| Table S12, Figs. S4-S5 (performance) | `perf_benchmark.py` |
 | Fig. 1 (overview) | `make_fig_overview.py` |
 | Fig. 2 (registration check) | `make_fig_align.py` |
 | Fig. 3 (clusters) | `make_fig_clusters.py` (helpers in `figure_helpers.py`) |

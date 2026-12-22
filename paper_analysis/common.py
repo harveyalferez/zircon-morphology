@@ -70,8 +70,11 @@ def parse_align(path):
     return cx, cy, sw, sh
 
 
-def parse_scancsv(path):
-    """All selected spots with name, stage x/y (um), spot size (um), shots, fluence."""
+def parse_scancsv(path, offset=True):
+    """All selected spots with name, crop stem (unique per mount, as the tool names its
+    crops), stage x/y (um; shifted by the mount's spot offset as in the tool unless
+    offset=False; recorded values in x_raw/y_raw), spot size (um), shots, fluence."""
+    import extract_zircon_images as ez
     out = []
     with open(path, encoding="latin-1") as f:
         for i, row in enumerate(csv.reader(f)):
@@ -90,6 +93,9 @@ def parse_scancsv(path):
                             shots=int(g(r"ShotCount=(\d+)", -1)),
                             fluence=float(g(r"Laser\.Fluence=([\d.]+)", "nan")),
                             reprate=float(g(r"Laser\.RepRate=([\d.]+)", "nan"))))
+    ez.assign_crop_stems(out)
+    off = ez.load_spot_offsets().get(Path(path).stem, (0.0, 0.0)) if offset else (0.0, 0.0)
+    ez.apply_spot_offset(out, off)
     return out
 
 
@@ -151,7 +157,7 @@ def spot_lookup():
     for p in SCANCSV.glob("*.scancsv"):
         base = p.stem
         for s in parse_scancsv(p):
-            lut[(base, safe_filename(s["name"]))] = s
+            lut[(base, s["stem"])] = s
     return lut
 
 
