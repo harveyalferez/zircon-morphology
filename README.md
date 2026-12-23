@@ -235,11 +235,8 @@ must be requested from Meta (see [Installation](#installation)).
 If you use this software, please cite it (see also [`CITATION.cff`](CITATION.cff)):
 
 > Alférez, G. H., Pompe, L. (2026). *zircon-morphology: a tool to discover morphological
-> patterns in detrital zircons using self-supervised computer vision* (v1.2.0). Zenodo.
-> [https://doi.org/10.5281/zenodo.25529669](https://doi.org/10.5281/zenodo.25529669)
-
-The DOI [10.5281/zenodo.24722162](https://doi.org/10.5281/zenodo.24722162) always
-resolves to the latest version.
+> patterns in detrital zircons using self-supervised computer vision*. Zenodo.
+> [https://doi.org/10.5281/zenodo.24722162](https://doi.org/10.5281/zenodo.24722162)
 
 If you use the data, please cite:
 
